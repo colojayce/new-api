@@ -1,0 +1,122 @@
+# Employee portal + new-api + its own PostgreSQL and Redis.
+# Start with ./deploy.sh, which creates .env with random secrets first.
+name: ${COMPOSE_PROJECT_NAME:-new-api-portal}
+
+x-common: &common
+  restart: unless-stopped
+  networks: [internal]
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "5" }
+
+services:
+  portal:
+    <<: *common
+    image: ${COMPOSE_PROJECT_NAME:-new-api-portal}-web:local
+    build:
+      context: ../..
+      dockerfile: deploy/portal/Dockerfile
+      args:
+        PORTAL_SOURCE_URL: ${PORTAL_SOURCE_URL:-}
+        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmjs.org}
+    ports:
+      - "${PORTAL_BIND:-0.0.0.0}:${PORTAL_PORT:-28680}:8080"
+      - "${ADMIN_BIND:-127.0.0.1}:${ADMIN_PORT:-28681}:8082"
+    depends_on:
+      new-api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  new-api:
+    <<: *common
+    image: ${NEW_API_IMAGE:-calciumion/new-api:v1.0.0-rc.53}
+    command: --log-dir /app/logs
+    stop_grace_period: 3m
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      DEFAULT_LANGUAGE: zh-CN
+      NODE_NAME: portal-node-1
+      SQL_DSN: postgresql://newapi:${POSTGRES_PASSWORD:?run ./deploy.sh first}@postgres:5432/newapi
+      # new-api would open up to 1000; PostgreSQL accepts 100 and refuses the rest.
+      SQL_MAX_OPEN_CONNS: "80"
+      SQL_MAX_IDLE_CONNS: "40"
+      REDIS_CONN_STRING: redis://:${REDIS_PASSWORD:?run ./deploy.sh first}@redis:6379
+      SESSION_SECRET: ${SESSION_SECRET:?run ./deploy.sh first}
+      CRYPTO_SECRET: ${CRYPTO_SECRET:?run ./deploy.sh first}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+      SESSION_COOKIE_TRUSTED_URL: ${SESSION_COOKIE_TRUSTED_URL:-}
+      # Only the portal container can reach this service, and it overwrites
+      # X-Forwarded-For, so trusting the private ranges is safe here.
+      TRUSTED_PROXIES: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+      BATCH_UPDATE_ENABLED: "true"
+      ERROR_LOG_ENABLED: "true"
+      # Colleagues can share one public address; sign-in is limited in nginx.
+      CRITICAL_RATE_LIMIT: ${CRITICAL_RATE_LIMIT:-300}
+      GLOBAL_API_RATE_LIMIT: ${GLOBAL_API_RATE_LIMIT:-1200}
+    extra_hosts:
+      # Lets a channel use http://host.docker.internal:11434 for a local Ollama.
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - new-api-data:/data
+      - new-api-logs:/app/logs
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/status | grep -q '\"success\":true'"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+
+  postgres:
+    <<: *common
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: newapi
+      POSTGRES_DB: newapi
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run ./deploy.sh first}
+      TZ: ${TZ:-Asia/Shanghai}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U newapi -d newapi"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  redis:
+    <<: *common
+    image: redis:7-alpine
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?run ./deploy.sh first}
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?run ./deploy.sh first}
+    # Caches and counters only; everything that matters is in PostgreSQL.
+    command: ["sh", "-c", "exec redis-server --save '' --requirepass \"$$REDIS_PASSWORD\""]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  # Public access. Off unless COMPOSE_PROFILES=tunnel; see README.
+  cloudflared:
+    <<: *common
+    image: cloudflare/cloudflared:${CLOUDFLARED_VERSION:-latest}
+    profiles: [tunnel]
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    depends_on:
+      portal: { condition: service_healthy }
+
+networks:
+  internal:
+
+volumes:
+  postgres-data:
+  new-api-data:
+  new-api-logs:

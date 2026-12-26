@@ -1,0 +1,6 @@
+# Passwords and database backups. This repository is public.
+.env
+.env.*
+!.env.example
+*.dump
+*.sql

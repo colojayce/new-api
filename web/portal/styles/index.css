@@ -1,0 +1,867 @@
+@import '../../src/styles/index.css';
+@import '@fontsource-variable/manrope';
+@import '@fontsource-variable/noto-sans-sc';
+
+/* Portal theme: smoked glass on near-black. Panels are almost opaque so data
+   reads first; what makes them glass is the lit top edge and the
+   real blur on layers that content moves beneath (top bar, menus, dialogs). */
+html.dark {
+  --app-header-height: 0px;
+  --radius: 0.5rem;
+  --portal-panel-radius: 0.75rem;
+  /* Manrope has no Chinese glyphs, so those fall through to Noto Sans SC. */
+  --font-ui-sans:
+    'Manrope Variable', 'Noto Sans SC Variable', 'PingFang SC',
+    'Microsoft YaHei', system-ui, sans-serif;
+
+  /* Motion: springs from one table, so everything settles the same way. */
+  --spring-glide: linear(
+    0,
+    0.0246,
+    0.0841,
+    0.1626,
+    0.2493,
+    0.3371,
+    0.4216,
+    0.5002,
+    0.5716,
+    0.6352,
+    0.6912,
+    0.7399,
+    0.7819,
+    0.8178,
+    0.8483,
+    0.8741,
+    0.8958,
+    0.9139,
+    0.9291,
+    0.9417,
+    0.9521,
+    0.9608,
+    0.9679,
+    0.9738,
+    0.9786,
+    0.9826,
+    0.9858,
+    0.9885,
+    0.9906,
+    0.9924,
+    0.9939,
+    1
+  );
+  --spring-glide-duration: 497ms;
+  --spring-pop: linear(
+    0,
+    0.0424,
+    0.1461,
+    0.2814,
+    0.4268,
+    0.5671,
+    0.6931,
+    0.7997,
+    0.8852,
+    0.9501,
+    0.9965,
+    1.027,
+    1.0449,
+    1.0529,
+    1.054,
+    1.0504,
+    1.0441,
+    1.0365,
+    1.0286,
+    1.0212,
+    1.0147,
+    1.0092,
+    1
+  );
+  --spring-pop-duration: 351ms;
+  --ease-out-quick: cubic-bezier(0.23, 1, 0.32, 1);
+  --portal-glass: rgb(20 20 25 / 93%);
+  --portal-blur: blur(28px) saturate(1.5);
+
+  /* Opaque match for a panel, for parts that must hide what is below. */
+  --background: #17171c;
+  --foreground: #f4f4f7;
+  --card: var(--portal-glass);
+  --card-foreground: var(--foreground);
+  --popover: rgb(28 28 35 / 94%);
+  --popover-foreground: var(--foreground);
+  --primary: #f4f4f7;
+  --primary-foreground: #121216;
+  --secondary: #26262e;
+  --secondary-foreground: var(--foreground);
+  --muted: #24242b;
+  --muted-foreground: #c4c4cf;
+  --accent: #2b2b35;
+  --accent-foreground: var(--foreground);
+  --border: rgb(255 255 255 / 9%);
+  --input: rgb(255 255 255 / 15%);
+  --ring: #a99cff;
+  --info: #86cbff;
+  --success: #62d9ae;
+  --warning: #ffd27a;
+  --destructive: #ff9d9d;
+  /* Reused badges print text in these, so they are lighter than the marks of
+     the usage chart (see model-colors.ts). */
+  --chart-1: #b9adff;
+  --chart-2: #ffa9cd;
+  --chart-3: #86d9f4;
+  --chart-4: #ffd27a;
+  --chart-5: #7fe3b8;
+  --sidebar: rgb(14 14 18 / 94%);
+  --sidebar-foreground: #c9c9d4;
+  --sidebar-primary: #6550d8;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #6550d8;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: rgb(255 255 255 / 8%);
+  --sidebar-ring: #a99cff;
+  --skeleton-base: #212128;
+  --skeleton-highlight: #2e2e38;
+  --table-row: transparent;
+  --table-header: #1d1d23;
+  --table-header-hover: #24242b;
+}
+
+html.dark body {
+  background: #09090b;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Near-black, easing to graphite, with one faint light from the top right. */
+.portal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      70rem 36rem at 92% -14%,
+      rgb(124 104 255 / 17%),
+      transparent
+    ),
+    linear-gradient(165deg, #131318, #0b0b0e 48%, #08080a);
+}
+
+/* A fine dot grid gives the dark some texture; it fades before the data. */
+.portal-backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(rgb(255 255 255 / 11%) 1px, transparent 1px) 0 0 /
+    24px 24px;
+  mask-image: radial-gradient(75rem 44rem at 76% 0%, black, transparent);
+}
+
+/* Panels */
+.portal-panel,
+.portal-pane,
+.portal-app [data-slot='card'] {
+  border: 1px solid var(--border);
+  border-radius: var(--portal-panel-radius);
+  background: var(--portal-glass);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 8%),
+    0 8px 24px rgb(0 0 0 / 24%);
+  --tw-ring-color: transparent;
+}
+
+.portal-topbar {
+  background: rgb(12 12 15 / 72%);
+  -webkit-backdrop-filter: var(--portal-blur);
+  backdrop-filter: var(--portal-blur);
+}
+
+.portal-app [data-slot='sidebar-inner'] {
+  background: var(--sidebar);
+}
+
+.portal-icon {
+  color: var(--brand, var(--ring));
+  background: color-mix(in srgb, var(--brand, var(--ring)) 14%, transparent);
+}
+
+.portal-stat[data-lead='true'] {
+  border-color: transparent;
+  background: #5844c4;
+}
+
+.portal-stat[data-lead='true'] .text-muted-foreground {
+  color: #e6e1ff;
+}
+
+.portal-stat[data-lead='true'] .portal-icon {
+  color: #ffffff;
+  background: rgb(255 255 255 / 16%);
+}
+
+/* Key-to-everything map on the home page */
+.portal-node {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 4.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--portal-glass);
+  overflow: hidden;
+  outline: none;
+  transition: border-color 180ms var(--ease-out-quick);
+}
+
+a.portal-node:is(:hover, :focus-visible) {
+  border-color: var(--brand);
+}
+
+.portal-wire {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 1.5;
+  opacity: 0.55;
+}
+
+/* Something cut into the panel: addresses, bar tracks. */
+.portal-well {
+  background: #0c0c0f;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 7%);
+}
+
+/* Floating layers */
+.portal-popover,
+[data-slot='dialog-content'],
+[data-slot='alert-dialog-content'],
+[data-slot='popover-content'],
+[data-slot='dropdown-menu-content'],
+[data-slot='select-content'],
+[data-slot='sheet-content'],
+[data-slot='sidebar'][data-mobile='true'] {
+  background: var(--popover);
+  -webkit-backdrop-filter: var(--portal-blur);
+  backdrop-filter: var(--portal-blur);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 12%),
+    0 24px 70px rgb(0 0 0 / 60%);
+}
+
+[data-slot='dialog-content'],
+[data-slot='alert-dialog-content'] {
+  border-radius: var(--portal-panel-radius);
+}
+
+/* One column for every page: heading, content and pagination share its edges.
+   The gutter grows with the page, and past 80rem the column stays centered. */
+@media (min-width: 640px) {
+  .portal-app [data-slot='sidebar-inset'] {
+    --portal-gutter: clamp(1.5rem, 1rem + 2.7cqi, 3rem);
+  }
+
+  .portal-app [data-slot='sidebar-inset'] .shrink-0.sm\:px-4,
+  .portal-app [data-slot='sidebar-inset'] .min-h-0.sm\:px-4 {
+    padding-inline: max(var(--portal-gutter), calc((100% - 80rem) / 2));
+  }
+
+  .portal-app [data-slot='sidebar-inset'] .shrink-0.sm\:px-4.sm\:pt-5 {
+    padding-block: 1.75rem 1rem;
+  }
+
+  .portal-app .portal-topbar {
+    padding-inline: var(--portal-gutter);
+  }
+
+  .portal-playground .max-w-4xl:has(> div > form) {
+    max-width: min(56rem, calc(100% - 2 * var(--portal-gutter)));
+  }
+}
+
+/* A short table ends after its last row; a long one still scrolls inside. */
+.portal-app
+  .min-h-0.flex-1.rounded-lg.border:has(> div > div > [data-slot='table']) {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+
+  > div {
+    height: auto;
+
+    > div {
+      flex: 0 1 auto;
+    }
+  }
+}
+
+/* Keep the outer columns off the frame. */
+.portal-app
+  .rounded-lg.border
+  [data-slot='table']
+  :is(th, td):first-child:not(:only-child) {
+  padding-left: 1.25rem;
+}
+
+.portal-app [data-slot='sidebar-inset'] h2.truncate {
+  font-size: 1.375rem;
+  line-height: 1.3;
+  font-weight: 650;
+}
+
+.portal-app [data-slot='sidebar-inset'] .bg-background.border-t {
+  background: transparent;
+}
+
+.portal-app
+  [data-slot='sidebar-inset']
+  div:not(.portal-panel *):has(> div > [data-slot='table']),
+.portal-app
+  [data-slot='sidebar-inset']
+  .border:not(.portal-panel, .portal-panel *):has([data-slot='table']) {
+  background-color: var(--background);
+}
+
+/* Tables inside a panel sit flush with its text. */
+.portal-mini-table :is(td, th):first-child {
+  padding-left: 0;
+}
+
+.portal-mini-table :is(td, th):last-child {
+  padding-right: 0;
+}
+
+.portal-mini-table tbody > tr {
+  height: 2.75rem;
+}
+
+.portal-app [data-slot='sidebar-menu-button']:not([data-size='lg']) {
+  height: 2.625rem;
+  gap: 0.75rem;
+  padding-inline: 0.875rem;
+  border-radius: var(--radius);
+}
+
+.portal-app [data-slot='sidebar-menu-button'] {
+  position: relative;
+  z-index: 1;
+  transition:
+    color 160ms var(--ease-out-quick),
+    background-color 160ms var(--ease-out-quick);
+}
+
+/* The sliding highlight paints the active item, not the button itself. */
+.portal-app [data-slot='sidebar-menu-button'][data-active] {
+  background: transparent;
+}
+
+.portal-nav-indicator {
+  position: absolute;
+  top: 0;
+  right: 1rem;
+  left: 1rem;
+  border-radius: var(--radius);
+  background: var(--sidebar-accent);
+  pointer-events: none;
+}
+
+/* Wide tables scroll sideways; keep their empty state in the visible part. */
+.portal-app div:has(> [data-slot='table']) {
+  container-type: inline-size;
+}
+
+.portal-app td:has([data-slot='empty']) > * {
+  position: sticky;
+  left: 0;
+  width: 100cqi;
+}
+
+/* Rows pass under the pinned header and action column. */
+.portal-app [data-slot='table-header'].sticky,
+.portal-app [data-slot='table-head'].sticky {
+  background: var(--table-header);
+}
+
+/* Above the pinned cells, which would otherwise cover the pinned heading. */
+.portal-app [data-slot='table-header'].sticky {
+  z-index: 30;
+}
+
+.portal-app [data-slot='table-cell'].sticky {
+  background: var(--background);
+}
+
+/* Fade the column running under the pinned one instead of slicing its text. */
+.portal-app
+  :is([data-slot='table-head'], [data-slot='table-cell']).sticky.right-0 {
+  box-shadow: none;
+}
+
+.portal-app
+  :is(
+    [data-slot='table-head'],
+    [data-slot='table-cell']
+  ).sticky.right-0::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  right: 100%;
+  width: 2.5rem;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--background));
+}
+
+.portal-app [data-slot='table-row']:hover {
+  background-color: rgb(255 255 255 / 3%);
+}
+
+/* Only things that open something move. */
+.portal-app [data-slot='card']:not(.portal-tile):hover {
+  transform: none;
+}
+
+.portal-app .portal-tile {
+  transition:
+    transform 180ms var(--ease-out-quick),
+    border-color 180ms var(--ease-out-quick),
+    background-color 180ms var(--ease-out-quick);
+}
+
+@media (hover: hover) {
+  .portal-app .portal-tile:hover {
+    border-color: color-mix(
+      in srgb,
+      var(--brand, var(--ring)) 55%,
+      transparent
+    );
+    transform: translateY(-2px);
+  }
+}
+
+.portal-app .portal-tile:has(h3 button:active) {
+  transform: scale(0.98);
+  transition-duration: 90ms;
+}
+
+a[data-slot='button']:active {
+  transform: scale(0.97);
+}
+
+/* A little light follows the pointer across anything clickable. */
+.portal-tile,
+.portal-node {
+  position: relative;
+  overflow: hidden;
+}
+
+:is(.portal-tile, .portal-node)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    15rem circle at var(--light-x, 50%) var(--light-y, 50%),
+    color-mix(in srgb, var(--brand, var(--ring)) 17%, transparent),
+    transparent 70%
+  );
+  transition: opacity 220ms var(--ease-out-quick);
+}
+
+@media (hover: hover) {
+  :is(.portal-tile, .portal-node):hover::before {
+    opacity: 1;
+  }
+}
+
+/* Copy confirmed */
+[data-slot='button'] > .lucide-check {
+  animation: portal-pop var(--spring-pop-duration) var(--spring-pop);
+}
+
+@keyframes portal-pop {
+  from {
+    opacity: 0.5;
+    transform: scale(0.6);
+  }
+}
+
+/* First look at the overview: figures draw themselves in, once, after the
+   page itself has faded in. */
+[data-draw='true'] {
+  --draw-delay: 180ms;
+}
+
+[data-draw='true'] .portal-bar {
+  animation: portal-grow-up var(--spring-glide-duration) var(--spring-glide)
+    backwards;
+  animation-delay: calc(var(--draw-delay) + var(--order) * 25ms);
+}
+
+[data-draw='true'] .portal-meter {
+  transform-origin: left;
+  animation: portal-grow-right var(--spring-glide-duration) var(--spring-glide)
+    backwards;
+  animation-delay: calc(var(--draw-delay) + var(--order) * 40ms);
+}
+
+[data-draw='true'] .portal-trend-line {
+  stroke-dasharray: 100;
+  animation: portal-draw 500ms var(--draw-delay) var(--ease-out-quick) backwards;
+}
+
+[data-draw='true'] .portal-trend-area {
+  animation: portal-fade 300ms calc(var(--draw-delay) + 200ms)
+    var(--ease-out-quick) backwards;
+}
+
+[data-draw='true'] .portal-wire {
+  stroke-dasharray: 100;
+  animation: portal-draw 520ms var(--ease-out-quick) backwards;
+  animation-delay: calc(120ms + var(--order) * 60ms);
+}
+
+[data-draw='true'] .portal-branch {
+  animation: portal-arrive 260ms var(--ease-out-quick) backwards;
+  animation-delay: calc(340ms + var(--order) * 60ms);
+}
+
+@keyframes portal-arrive {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+}
+
+@keyframes portal-grow-up {
+  from {
+    opacity: 0;
+    transform: scaleY(0.15);
+  }
+}
+
+@keyframes portal-grow-right {
+  from {
+    opacity: 0;
+    transform: scaleX(0.15);
+  }
+}
+
+@keyframes portal-draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+}
+
+@keyframes portal-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The portal sells nothing, so there is no top-up price to switch to. */
+/* The price mode is the first of two neighbouring switches. */
+.portal-toolbar [data-slot='toggle-group']:has(+ [data-slot='toggle-group']) {
+  display: none;
+}
+
+/* Model tiles: the price is what people come for, so it leads. */
+.portal-models {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+}
+
+/* The shared press effect scales every button. Here that would pull the
+   tile-wide click area back to the text mid-click, so the tile scales instead. */
+.portal-tile h3 button:not(:disabled):active {
+  transform: none;
+}
+
+.portal-tile-price .grid > span {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.125rem;
+}
+
+.portal-tile-price .font-mono {
+  font-family: inherit;
+  font-size: 1.375rem;
+  line-height: 1.25;
+  font-weight: 600;
+}
+
+/* Sign-in: larger targets, and light placed right behind the glass. */
+.portal-auth input:not([type='checkbox']) {
+  height: 2.875rem;
+  padding-inline: 0.95rem;
+}
+
+.portal-auth [data-slot='button'][type='submit'] {
+  height: 2.875rem;
+  font-size: 0.95rem;
+}
+
+.portal-auth .portal-pane {
+  background: rgb(22 22 28 / 72%);
+  -webkit-backdrop-filter: blur(36px) saturate(1.4);
+  backdrop-filter: blur(36px) saturate(1.4);
+}
+
+/* One dark sphere, lit from above, for the sign-in glass to blur. */
+.portal-orb {
+  display: none;
+}
+
+.portal-backdrop:has(~ .portal-auth) .portal-orb {
+  position: absolute;
+  top: calc(50% - 22rem);
+  right: calc(50% - 25rem);
+  display: block;
+  width: 24rem;
+  height: 24rem;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 38% 18%,
+    #9d8dff,
+    #4d3ba6 26%,
+    #1c1735 58%,
+    #0d0c14 80%
+  );
+  box-shadow: 0 0 8rem rgb(124 104 255 / 16%);
+}
+
+/* Primary action: white face, slowly moving spectrum edge. Icon-sized ones,
+   such as the current page number, stay plain. */
+[data-slot='button'].bg-primary:not(.size-6, .size-7, .size-8, .size-9) {
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(var(--primary), var(--primary)) padding-box,
+    linear-gradient(
+        100deg,
+        #a89bff,
+        #6fb7ff,
+        #4fd8b4,
+        #ffd166,
+        #ff8fc7,
+        #a89bff
+      )
+      border-box;
+  background-size:
+    100% 100%,
+    300% 100%;
+  box-shadow: 0 2px 14px rgb(150 130 255 / 20%);
+  animation: portal-edge 5s linear infinite paused;
+}
+
+[data-slot='button'].bg-primary:not(.size-6, .size-7, .size-8, .size-9):hover {
+  animation-play-state: running;
+  box-shadow: 0 6px 32px rgb(168 155 255 / 55%);
+}
+
+@keyframes portal-edge {
+  to {
+    background-position:
+      0 0,
+      300% 0;
+  }
+}
+
+/* Secondary action: clear glass with a light sweep on hover. */
+[data-slot='button'].border-border {
+  background-color: #24242c;
+  background-image: linear-gradient(
+    110deg,
+    transparent 40%,
+    rgb(255 255 255 / 14%) 50%,
+    transparent 60%
+  );
+  background-size: 260% 100%;
+  background-position: 130% 0;
+  background-repeat: no-repeat;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 9%);
+}
+
+[data-slot='button'].border-border:hover {
+  background-color: #2d2d37;
+  background-position: -60% 0;
+  transition:
+    background-position 0.7s ease,
+    background-color 0.2s ease;
+}
+
+/* Panels that would slide in from the right open as a window in the middle.
+   Same dialog underneath, so focus, Escape and the backdrop work as before.
+   Phones keep the full screen: there is no room around a window there. */
+@media (min-width: 640px) {
+  [data-slot='sheet-content'][data-side='right'] {
+    inset: 50% auto auto 50%;
+    height: auto;
+    max-height: min(52rem, calc(100dvh - 3rem));
+    border: 1px solid var(--border);
+    border-radius: var(--portal-panel-radius);
+    translate: -50% -50%;
+    transition:
+      opacity 180ms var(--ease-out-quick),
+      scale 180ms var(--ease-out-quick);
+  }
+
+  [data-slot='sheet-content'][data-side='right']:is(
+      [data-starting-style],
+      [data-ending-style]
+    ) {
+    translate: -50% -50%;
+    scale: 0.97;
+  }
+}
+
+[data-slot='sheet-content'][data-side='right']
+  > :is([data-slot='sheet-header'], [data-slot='sheet-footer']) {
+  background: transparent;
+}
+
+/* The group picker reserves room for a description it rarely has. */
+#api-key-form button[role='combobox'] {
+  min-height: 2.75rem;
+  height: auto;
+  padding-block: 0.5rem;
+}
+
+/* Dim the page more: a window needs to stand out from what is behind it. */
+:is([data-slot='sheet-overlay'], [data-slot='dialog-overlay']) {
+  background: rgb(0 0 0 / 55%);
+}
+
+/* On the solid balance card */
+.portal-stat[data-lead='true'] [data-slot='button'] {
+  border-color: rgb(255 255 255 / 28%);
+  background-color: rgb(255 255 255 / 14%);
+  color: #ffffff;
+}
+
+/* Chosen filters, switches and tabs. One look for all of them, in the accent
+   colour: two greys side by side do not say which one is on. Not limited to
+   .portal-app, because on narrow screens the filters open in a drawer. */
+[data-slot='button'][aria-pressed='true'],
+button.bg-primary[aria-pressed='true'],
+[data-slot='toggle-group-item'][aria-pressed='true'],
+[data-slot='tabs-list']:not([data-variant='line'])
+  > [data-slot='tabs-trigger'][data-active] {
+  border-color: rgb(169 156 255 / 70%);
+  background: #3a3070;
+  color: #ffffff;
+  box-shadow: none;
+}
+
+[data-slot='button'][aria-pressed='true']:hover,
+[data-slot='toggle-group-item'][aria-pressed='true']:hover {
+  background: #463a86;
+}
+
+/* Lists that mark the chosen entry only with a visible check */
+:is(button, [data-slot='command-item']):has(
+  > .lucide-check.opacity-100,
+  > * > .lucide-check.opacity-100
+) {
+  border-color: rgb(169 156 255 / 70%);
+  background: #3a3070;
+  color: #ffffff;
+}
+
+:is(button, [data-slot='command-item']) .lucide-check.opacity-100 {
+  color: #c9c0ff;
+}
+
+/* The count inside a chosen filter */
+[data-slot='button'][aria-pressed='true'] > span.bg-background {
+  background: rgb(255 255 255 / 18%);
+  color: #ffffff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot='button'].bg-primary,
+  [data-slot='button'] > .lucide-check,
+  [data-draw='true']
+    :is(
+      .portal-bar,
+      .portal-meter,
+      .portal-trend-line,
+      .portal-trend-area,
+      .portal-wire,
+      .portal-branch
+    ) {
+    animation: none !important;
+  }
+
+  .portal-app .portal-tile,
+  a[data-slot='button'] {
+    transform: none !important;
+  }
+
+  [data-slot='button'].border-border:hover {
+    background-position: 130% 0;
+  }
+}
+
+@supports not (
+  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
+  html.dark {
+    --popover: #1c1c23;
+  }
+
+  .portal-topbar,
+  .portal-auth .portal-pane {
+    background: #131317;
+  }
+}
+
+/* Usage log: the model and the cost lead, a date opens each day. */
+.portal-log-list tbody {
+  --muted-foreground: #9e9eac;
+}
+
+.portal-log-list .portal-log-row {
+  height: 3.75rem;
+  cursor: pointer;
+}
+
+.portal-log-list .portal-log-day,
+.portal-log-list .portal-log-day:hover {
+  height: 2.375rem;
+  background: rgb(255 255 255 / 2.5%);
+  color: var(--muted-foreground);
+}
+
+.portal-log-list .portal-log-day td,
+.portal-log-list td .portal-log-origin {
+  font-size: 0.8125rem;
+}
+
+.portal-log-list td .portal-log-model,
+.portal-log-list td .portal-log-cost,
+.portal-log-list td .portal-log-cost * {
+  font-size: 0.9375rem;
+  font-weight: 650;
+}
+
+.portal-log-cost [data-slot='status-badge'] {
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+/* Windows with a set height shrink to what is in them. */
+[data-slot='dialog-content'][style*='--dialog-content-height'] {
+  height: auto;
+  max-height: min(
+    var(--dialog-content-height),
+    var(--dialog-available-height, calc(100dvh - 2rem))
+  );
+}
+
+.portal-about-link {
+  overflow-wrap: anywhere;
+  color: var(--ring);
+  text-underline-offset: 4px;
+}
+
+.portal-about-link:hover {
+  text-decoration: underline;
+}

@@ -1,0 +1,190 @@
+# 门户一键部署
+
+一条命令启动四个容器：门户（Nginx）、new-api、独立的 PostgreSQL、Redis。数据库和 Redis 不占用服务器端口，不影响服务器上已有的数据库。
+
+| 地址 | 给谁用 | 默认端口 |
+| --- | --- | --- |
+| 门户 | 同事和合作方：建密钥、看模型、查用量、调用 API | `28680` |
+| 管理界面 | 管理员：接入上游、设价格、建账号 | `28681`，只能在服务器本机打开 |
+
+## 部署
+
+需要 Docker 和 Docker Compose v2，建议至少 4 GB 可用内存（构建门户时用）。
+
+```bash
+git clone --depth 1 -b feat/portal https://github.com/colojayce/new-api.git
+cd new-api
+./deploy/portal/deploy.sh
+```
+
+第一次运行会生成 `deploy/portal/.env`，里面有随机密码。**请另外备份这个文件**，它不会进入 git。
+
+端口被占用时，修改 `.env` 里的 `PORTAL_PORT` 或 `ADMIN_PORT`，再运行一次脚本。
+
+## 第一次设置
+
+1. 在你自己的电脑上打开到服务器的通道，然后访问 `http://127.0.0.1:28681`：
+
+   ```bash
+   ssh -L 28681:127.0.0.1:28681 <用户>@<服务器>
+   ```
+
+2. 按页面提示创建超级管理员。
+   如果会给外部人员用，**不要选“自用模式”**：选了以后，没定价的模型会按很高的默认价扣费；不选则会直接拒绝调用，并提示联系管理员。
+
+3. 新部署已默认关闭注册，并开启 30 秒一次的连接心跳（避免长回答被中途断开），不用再设。
+4. 给超级管理员启用两步验证。
+5. 把**服务器地址**设为同事访问门户的地址。
+6. 创建渠道、设置模型价格、给同事建账号并分配额度。
+
+### 在内网直接打开管理界面
+
+默认只能在服务器本机或通过上面的 SSH 打开。想让内网电脑直接访问：
+
+1. 先给超级管理员设强密码，并启用两步验证。
+2. 把 `.env` 里的 `ADMIN_BIND` 改成服务器的**内网 IP**，例如 `ADMIN_BIND=192.168.1.10`，再运行 `./deploy.sh`。
+3. 访问 `http://<内网 IP>:28681`。
+
+服务器有公网 IP 时不要填 `0.0.0.0`，Docker 开放的端口可能绕过 `ufw`。也不要把 `28681` 映射到公网。开启公网 HTTPS 后，这种方式会很快掉线，改用管理域名或 SSH。
+
+### 接入 Ollama
+
+- Ollama 在这台服务器上：API 地址填 `http://host.docker.internal:11434`。
+- Ollama 在别的机器上：填 `http://<内网 IP>:11434`。
+- API 密钥不能为空，随便填。
+- Ollama 要监听所有网卡：设置 `OLLAMA_HOST=0.0.0.0` 后重启。它没有密码，请用防火墙禁止外网访问 `11434`。
+
+## 用兑换码发额度
+
+管理员生成兑换码发给同事或合作方，对方在门户的**额度**页自己兑换。不需要对接任何在线支付，门户也没有开放支付接口。
+
+1. 第一次使用前，超级管理员要在**系统设置 → 计费 → 支付网关**里阅读并确认合规条款，否则兑换码功能是锁着的。只确认条款就行，不用配置支付。
+2. 在**兑换码**里点**创建兑换码**，填额度、数量（一次最多 100 个）和过期时间。
+3. 把码发给对方。每个码只能用一次，谁先兑换算谁的，请当作现金保管。
+
+也可以不用兑换码，直接在**用户**里给账号加额度。两种方式都会出现在对方的“额度变动”里。
+
+## 给合作方使用
+
+门户可以直接给外部人员用。每个账号只能看到自己分组的模型，以及自己的密钥、用量和日志，看不到其他账号，也看不到渠道和上游地址。
+
+每个合作方一个分组，在管理界面操作：
+
+1. **分组定价**里新增分组，比如 `partner-a`，倍率决定给他的价格。**不要勾选“用户可选”**，勾选后所有人都能用这个分组。
+2. 建渠道（或编辑已有渠道），把 `partner-a` 加到渠道的分组里。这个合作方只能用这些渠道里的模型。
+3. 给模型设置价格。
+4. 建账号，分组选 `partner-a`，分配额度。初始密码用随机的，请对方登录后立刻修改，并启用两步验证。
+5. 需要限速时，在**速率限制**里按分组设置每分钟的请求数。
+
+合作结束时禁用账号，登录和密钥会一起失效。
+
+对外之前，建议再做：
+
+- 设置**用户协议**和**隐私政策**，门户登录页、主页和“关于”页会自动显示链接。
+- 开启 **Turnstile** 人机验证，挡住自动试密码。
+- **公告不用登录就能读到**，不要写内部信息。
+- 确认上游供应商的条款允许转给第三方使用；面向外部提供生成式 AI 服务，还可能有备案等合规要求。
+
+### 部署两套（内部和外部分开）
+
+两套的数据库、账号、密钥和渠道完全独立。在另一个目录再放一份代码，**第一次运行 `deploy.sh` 之前**，修改 `deploy/portal/.env.example` 里的这三项：
+
+```env
+COMPOSE_PROJECT_NAME=new-api-partner
+PORTAL_PORT=28690
+ADMIN_PORT=28691
+```
+
+两套要用不同的域名（或不同的 IP）打开。只有端口不同的话，浏览器会共用登录状态，登录一套会把另一套挤下线。
+
+## 门户放行了哪些接口
+
+门户只转发它自己用到的账号接口，清单在 `nginx/portal-api.map`，其余一律拒绝，包括后端以后新增的接口。升级后如果门户某个功能提示 `Not available here`，就是这个清单需要补一行。模型调用不受影响。
+
+模型调用只开放 `/v1`，包括 OpenAI 格式、Claude Code 用的 `/v1/messages` 和 Codex 用的 `/v1/responses`。Gemini 格式（`/v1beta`）、Midjourney（`/mj`）、`/pg` 和 `/dashboard/billing` 返回 404。要重新开放，修改 `nginx/snippets/portal.conf`。
+
+## 日常操作
+
+以下命令都在 `deploy/portal` 目录运行。
+
+| 操作 | 命令 |
+| --- | --- |
+| 看状态 | `docker compose ps` |
+| 看日志 | `docker compose logs -f --tail 100 new-api` |
+| 改完 `.env` 后生效 | `./deploy.sh` |
+| 停止（保留数据） | `docker compose down` |
+
+> `docker compose down -v` 会**删除全部数据**，不要使用。
+
+### 备份
+
+```bash
+docker compose exec -T postgres pg_dump -U newapi -d newapi -Fc > newapi-$(date +%F).dump
+```
+
+建议每天执行一次，并把文件存到另一台机器。
+
+### 恢复
+
+会用备份覆盖现有数据：
+
+```bash
+docker compose stop new-api
+docker compose exec -T postgres pg_restore -U newapi -d newapi --clean --if-exists < newapi-2026-01-01.dump
+docker compose up -d --wait
+```
+
+### 升级
+
+先备份，再执行：
+
+```bash
+git pull
+./deploy.sh
+```
+
+后端版本由 `.env` 里的 `NEW_API_IMAGE` 决定。更换版本后，数据库结构会自动升级，要退回旧版本必须先恢复备份。
+
+## 开公网（Cloudflare Tunnel）
+
+需要一个托管在 Cloudflare 的域名。完成上面的“第一次设置”之后再做。
+
+1. 在 Cloudflare 创建隧道，复制令牌。
+2. **先**为管理域名配置 Cloudflare Access，只允许管理员登录。
+3. 给隧道添加两个域名：
+
+   | 域名 | 指向 |
+   | --- | --- |
+   | 门户域名 | `http://portal:8081` |
+   | 管理域名 | `http://portal:8083` |
+
+   门户域名不要加 Access，否则同事的 API 客户端会被拦住。
+
+4. 修改 `.env`，再运行 `./deploy.sh`：
+
+   ```env
+   PORTAL_BIND=127.0.0.1
+   SESSION_COOKIE_SECURE=true
+   SESSION_COOKIE_TRUSTED_URL=https://门户域名,https://管理域名
+   COMPOSE_PROFILES=tunnel
+   TUNNEL_TOKEN=隧道令牌
+   ```
+
+5. 在系统设置里，把服务器地址改成门户的 HTTPS 地址。
+
+开启后，公司内部也要用 HTTPS 域名访问，用 `http://` 登录会很快掉线。
+
+## 许可证和修改说明
+
+本分支是 [QuantumNous/new-api](https://github.com/QuantumNous/new-api) 的**修改版**，整体按 [AGPL-3.0](../../LICENSE) 发布，并遵守 [NOTICE](../../NOTICE) 里的附加条款。
+
+2026 年 12 月起的修改：
+
+- `web/portal/`、`web/rsbuild.portal.config.ts`、`web/tsconfig.portal.json`、`web/vitest.portal.config.ts`：新增给使用者的门户，部分文件由 `web/src/` 里的对应文件改写。
+- `deploy/portal/`：新增部署文件。
+- 原项目的后端和管理界面没有修改，部署时使用官方镜像 `calciumion/new-api`。
+
+部署和再修改时要遵守：
+
+- 让所有使用者（包括通过网络使用的同事）能拿到**正在运行的那一版**源代码。`.env` 里的 `PORTAL_SOURCE_URL` 会显示在“关于”页、登录页和主页，默认是本仓库。你改了代码，就要把改后的代码公开，并把地址换成你的。
+- 不要移除“关于”页里的署名和原项目链接，也不要去掉菜单里的“关于”入口。

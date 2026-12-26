@@ -1,0 +1,51 @@
+# Every /api call the portal may forward, as "METHOD path". Anything else under
+# /api is refused, including interfaces a later new-api version adds.
+# First match wins; the two rules at the end must stay last.
+
+"~^GET /api/(status|notice|user-agreement|privacy-policy)$" 1;
+"~^GET /api/(pricing|perf-metrics|perf-metrics/summary)$" 1;
+
+# Signing in and the session
+"~^GET /api/user/login/encryption-key$" 1;
+"~^POST /api/user/login(/2fa|/verify|/passkey/begin|/passkey/finish)?$" 1;
+"~^POST /api/user/passkey/login/(begin|finish)$" 1;
+"~^POST /api/user/auth/(refresh|logout)$" 1;
+"~^GET /api/verify/methods$" 1;
+"~^POST /api/verify$" 1;
+
+# The signed-in person's own account
+"~^(GET|PUT|DELETE) /api/user/self$" 1;
+"~^GET /api/user/(models|self/groups|2fa/status|passkey|oauth/bindings)$" 1;
+"~^PUT /api/user/setting$" 1;
+"~^POST /api/user/2fa/(setup|enable|disable|backup_codes)$" 1;
+"~^POST /api/user/passkey/(register|verify)/(begin|finish)$" 1;
+"~^DELETE /api/user/passkey$" 1;
+"~^DELETE /api/user/oauth/bindings/[0-9]+$" 1;
+"~^POST /api/oauth/email/bind(/start|/resend)?$" 1;
+"~^GET /api/user/sessions$" 1;
+"~^POST /api/user/sessions/revoke-others$" 1;
+"~^DELETE /api/user/sessions/[A-Za-z0-9_-]+$" 1;
+"~^(GET|POST) /api/user/access_tokens$" 1;
+"~^GET /api/user/access_tokens/(catalog|scopes)$" 1;
+"~^(PATCH|DELETE) /api/user/access_tokens/([0-9]+|legacy)$" 1;
+
+# Their API keys
+"~^(GET|POST|PUT) /api/token/?$" 1;
+"~^GET /api/token/(search|auto-groups|[0-9]+)$" 1;
+"~^DELETE /api/token/[0-9]+/?$" 1;
+"~^POST /api/token/([0-9]+/key|batch|batch/keys)$" 1;
+
+# Redeeming codes. Paying online is not offered here.
+"~^GET /api/user/topup/info$" 1;
+"~^POST /api/user/topup$" 1;
+
+# Their usage
+"~^GET /api/log/self(/stat|/export|/search)?$" 1;
+"~^GET /api/(data|mj|task|audit|subscription)/self$" 1;
+"~^GET /api/task/[A-Za-z0-9_-]+/artifacts$" 1;
+
+# Clients that read a key's balance and history with the key itself
+"~^(GET|OPTIONS) /api/(usage|log)/token/?$" 1;
+
+"~^[A-Z]+ /api(/|$)" 0;
+default 2;

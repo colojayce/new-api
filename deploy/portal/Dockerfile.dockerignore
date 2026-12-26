@@ -1,0 +1,10 @@
+*
+!LICENSE
+!NOTICE
+!THIRD-PARTY-LICENSES.md
+!web
+!deploy/portal/nginx
+**/node_modules
+**/.DS_Store
+web/dist
+web/build
