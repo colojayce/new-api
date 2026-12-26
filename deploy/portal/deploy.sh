@@ -39,6 +39,13 @@ esac
 host_ports=$(setting HOST_PORTS)
 [[ "$host_ports" =~ ^([0-9]+(,[0-9]+)*)?$ ]] || fail "HOST_PORTS 只能填端口号，多个用英文逗号隔开，例如 3425,11434。"
 
+google_id=$(setting GOOGLE_CLIENT_ID)
+google_secret=$(setting GOOGLE_CLIENT_SECRET)
+if [ -n "$google_id$google_secret" ]; then
+  [[ "$google_id" =~ ^[A-Za-z0-9._-]+\.apps\.googleusercontent\.com$ ]] || fail "GOOGLE_CLIENT_ID 不对，应该以 .apps.googleusercontent.com 结尾，前后不要有引号和空格。"
+  [[ "$google_secret" =~ ^[A-Za-z0-9_-]+$ ]] || fail "GOOGLE_CLIENT_SECRET 没填或不对，前后不要有引号和空格。"
+fi
+
 docker compose up -d --build --wait --remove-orphans || {
   docker compose ps
   fail "有服务没有正常启动。查看原因：docker compose logs --tail 50"
@@ -60,6 +67,42 @@ for port in ${host_ports//,/ }; do
 done
 
 sql() { docker compose exec -T postgres psql -U newapi -d newapi -Atqc "$1"; }
+
+if [ -n "$google_id" ]; then
+  # Written on stdin, so the secret never shows in the process list. Only the
+  # two values are updated later: who may sign in is changed in the admin
+  # interface and stays as it was set there.
+  changed=$(docker compose exec -T postgres psql -U newapi -d newapi -Atq -v ON_ERROR_STOP=1 <<SQL
+insert into custom_oauth_providers (name, slug, enabled, client_id, client_secret,
+  authorization_endpoint, token_endpoint, user_info_endpoint, scopes,
+  user_id_field, username_field, display_name_field, email_field,
+  icon, well_known, auth_style, access_policy, access_denied_message, created_at, updated_at)
+values ('Google', 'google', true, '$google_id', '$google_secret',
+  'https://accounts.google.com/o/oauth2/v2/auth', 'https://oauth2.googleapis.com/token',
+  'https://openidconnect.googleapis.com/v1/userinfo', 'openid profile email',
+  'sub', 'preferred_username', 'name', 'email', '', '', 0,
+  '{"conditions":[{"field":"email_verified","op":"eq","value":true},{"field":"email","op":"contains","value":"@gmail.com"}]}',
+  '请使用 Gmail 邮箱登录', now(), now())
+on conflict (slug) do update
+  set client_id = excluded.client_id, client_secret = excluded.client_secret, updated_at = now()
+  where (custom_oauth_providers.client_id, custom_oauth_providers.client_secret)
+    is distinct from (excluded.client_id, excluded.client_secret)
+returning 1;
+SQL
+  ) || fail "Google 登录没有配置成功。"
+  if [ -n "$changed" ]; then
+    # new-api reads the providers when it starts.
+    docker compose restart new-api >/dev/null 2>&1
+    docker compose up -d --wait new-api >/dev/null 2>&1 || fail "new-api 重启后没有正常启动。查看原因：docker compose logs --tail 50 new-api"
+  fi
+  address=$(sql "select value from options where key = 'ServerAddress'")
+  case "$address" in
+    https://*) echo "  Google 登录：    已配置。Google 里的重定向 URI 要填 ${address%/}/oauth/google" ;;
+    *) echo "提醒：Google 登录要先在系统设置里把“服务器地址”改成门户的 https 地址。" ;;
+  esac
+  [ "$(sql "select value from options where key = 'RegisterEnabled'")" != false ] ||
+    echo "提醒：注册是关闭的，只有绑定过 Google 的账号能用 Google 登录。"
+fi
 
 if docker compose exec -T new-api wget -qO- http://127.0.0.1:3000/api/setup | grep -q '"status":false'; then
   # Start closed: no self-registration (switched on later, it is for Google

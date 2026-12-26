@@ -70,23 +70,17 @@ new-api 在容器里运行，它的 `127.0.0.1` 是容器自己，不是服务�
 
 需要 HTTPS 域名（见“开公网”），并且系统设置里的**服务器地址**就是门户地址。
 
-1. 在 [Google Cloud 控制台](https://console.cloud.google.com/auth/clients)创建 OAuth 客户端，类型选“Web 应用”，重定向 URI 填 `https://门户域名/oauth/google`，要完全一致。
-2. 在管理界面的**系统设置 → 身份验证 → 自定义 OAuth** 里添加提供商：
+1. 在 [Google Cloud 控制台](https://console.cloud.google.com/auth/clients)创建 OAuth 客户端，类型选“Web 应用”，重定向 URI 填 `https://门户域名/oauth/google`，要完全一致。然后在“目标对象”里把应用发布为正式版，否则只有测试名单里的人能登录。
+2. 把得到的两个值填到 `.env`，再运行 `./deploy.sh`，脚本会配好其余内容：
 
-   | 字段 | 填写 |
-   | --- | --- |
-   | 提供商名称 | `Google` |
-   | 标识符 | `google`，必须是这个，门户只放行它 |
-   | Client ID、Client Secret | 第 1 步得到的 |
-   | 授权端点 | `https://accounts.google.com/o/oauth2/v2/auth` |
-   | 令牌端点 | `https://oauth2.googleapis.com/token` |
-   | 用户信息端点 | `https://openidconnect.googleapis.com/v1/userinfo` |
-   | 作用域 | `openid profile email` |
-   | 用户 ID、显示名称、邮箱字段 | `sub`、`name`、`email` |
-   | 访问策略 | 见下面 |
-   | 访问被拒绝消息 | 例如 `请使用 Gmail 邮箱登录`，不填会显示一句英文 |
+   ```env
+   GOOGLE_CLIENT_ID=….apps.googleusercontent.com
+   GOOGLE_CLIENT_SECRET=…
+   ```
 
-3. 在**基本身份验证**里开启**注册已启用**，关闭**密码注册**。想暂停注册时关掉第一项，已有账号仍可登录。
+3. 在**系统设置 → 身份验证 → 基本身份验证**里开启**注册已启用**，关闭**密码注册**。想暂停注册时关掉第一项，已有账号仍可登录。
+
+默认只允许 Gmail 邮箱。要改，在**系统设置 → 身份验证 → 自定义 OAuth** 里编辑 Google 的访问策略，之后重新部署不会覆盖。
 
 访问策略决定谁能登录：
 
