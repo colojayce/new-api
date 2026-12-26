@@ -51,11 +51,12 @@ echo "  管理界面：      http://127.0.0.1:${admin_port:-28681}（默认只�
 sql() { docker compose exec -T postgres psql -U newapi -d newapi -Atqc "$1"; }
 
 if docker compose exec -T new-api wget -qO- http://127.0.0.1:3000/api/setup | grep -q '"status":false'; then
-  # Start closed: no self-registration, and an account only sees the models of
-  # its own group. Existing values are never changed; new-api reads these
-  # within a minute.
+  # Start closed: no self-registration (switched on later, it is for Google
+  # accounts only), and an account only sees the models of its own group.
+  # Existing values are never changed; new-api reads these within a minute.
   sql "insert into options (key, value) values
     ('RegisterEnabled', 'false'),
+    ('PasswordRegisterEnabled', 'false'),
     ('UserUsableGroups', '{}'),
     ('general_setting.ping_interval_enabled', 'true'),
     ('general_setting.ping_interval_seconds', '30')
@@ -66,8 +67,10 @@ if docker compose exec -T new-api wget -qO- http://127.0.0.1:3000/api/setup | gr
   exit 0
 fi
 
-[ "$(sql "select value from options where key = 'RegisterEnabled'")" = false ] ||
-  echo "提醒：系统设置里仍允许新用户注册（门户已屏蔽注册，建议也在后台关闭）。"
+if [ "$(sql "select value from options where key = 'RegisterEnabled'")" != false ] &&
+  [ "$(sql "select value from options where key = 'PasswordRegisterEnabled'")" != false ]; then
+  echo "提醒：后台仍允许用密码注册（门户只放行 Google 注册，建议在后台关闭“密码注册”）。"
+fi
 case "$(sql "select value from options where key = 'UserUsableGroups'")" in
   '{}') ;;
   *) echo "提醒：有对所有人开放的“用户可选”分组，合作方也能使用这些分组的模型。见 README 的“给合作方使用”。" ;;

@@ -31,6 +31,7 @@ import { ThemeProvider } from '@/context/theme-provider'
 import { initializeFrontendCache } from '@/lib/frontend-cache'
 import { createAppQueryClient } from '@/lib/query-client'
 
+import { installOAuthStartMemory } from './lib/google-sign-in'
 import { installStatusPolicy } from './lib/status-policy'
 import { routeTree } from './routeTree.gen'
 
@@ -38,6 +39,7 @@ import './styles/index.css'
 
 initializeFrontendCache()
 installStatusPolicy()
+installOAuthStartMemory()
 
 const queryClient = createAppQueryClient(() => undefined)
 

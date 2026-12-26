@@ -1,5 +1,6 @@
 import { api } from '@/lib/api'
 
+import { GOOGLE_PROVIDER } from './google-sign-in'
 import { resolveServerAddress } from './server-address'
 
 type ChatPreset = Record<string, string>
@@ -38,6 +39,10 @@ export function installStatusPolicy(): void {
         window.location.origin
       )
       status.chats = keepLocalChatApps(status.chats)
+      // nginx forwards only this one; a button for another would not work.
+      status.custom_oauth_providers = status.custom_oauth_providers?.filter(
+        (provider: { slug: string }) => provider.slug === GOOGLE_PROVIDER
+      )
     }
     return response
   })

@@ -54,6 +54,40 @@ cd new-api
 - API 密钥不能为空，随便填。
 - Ollama 要监听所有网卡：设置 `OLLAMA_HOST=0.0.0.0` 后重启。它没有密码，请用防火墙禁止外网访问 `11434`。
 
+## 用 Google 登录和注册
+
+第一次用 Google 登录的人会自动得到一个普通账号，不需要密码，服务器也不用发邮件。新账号额度为 0，管理员加额度或发兑换码后才能用。门户只放行 Google 注册，不能用密码注册。
+
+需要 HTTPS 域名（见“开公网”），并且系统设置里的**服务器地址**就是门户地址。
+
+1. 在 [Google Cloud 控制台](https://console.cloud.google.com/auth/clients)创建 OAuth 客户端，类型选“Web 应用”，重定向 URI 填 `https://门户域名/oauth/google`，要完全一致。
+2. 在管理界面的**系统设置 → 身份验证 → 自定义 OAuth** 里添加提供商：
+
+   | 字段 | 填写 |
+   | --- | --- |
+   | 提供商名称 | `Google` |
+   | 标识符 | `google`，必须是这个，门户只放行它 |
+   | Client ID、Client Secret | 第 1 步得到的 |
+   | 授权端点 | `https://accounts.google.com/o/oauth2/v2/auth` |
+   | 令牌端点 | `https://oauth2.googleapis.com/token` |
+   | 用户信息端点 | `https://openidconnect.googleapis.com/v1/userinfo` |
+   | 作用域 | `openid profile email` |
+   | 用户 ID、显示名称、邮箱字段 | `sub`、`name`、`email` |
+   | 访问策略 | 见下面 |
+   | 访问被拒绝消息 | 例如 `请使用 Gmail 邮箱登录`，不填会显示一句英文 |
+
+3. 在**基本身份验证**里开启**注册已启用**，关闭**密码注册**。想暂停注册时关掉第一项，已有账号仍可登录。
+
+访问策略决定谁能登录：
+
+- 任何 Google 账号：`{"conditions":[{"field":"email_verified","op":"eq","value":true}]}`
+- 只限 Gmail 邮箱：`{"conditions":[{"field":"email_verified","op":"eq","value":true},{"field":"email","op":"contains","value":"@gmail.com"}]}`
+- 只限公司（公司使用 Google Workspace 时）：`{"conditions":[{"field":"hd","op":"eq","value":"公司域名"}]}`
+
+前两种等于对所有人开放注册，所以要保持**新用户配额**为 0，也不要把模型价格设成 0。
+
+已有密码账号的人，先用密码登录，再到**安全**页绑定 Google；直接用 Google 登录会另建一个账号，邮箱相同时会提示邮箱已被使用。
+
 ## 用兑换码发额度
 
 管理员生成兑换码发给同事或合作方，对方在门户的**额度**页自己兑换。不需要对接任何在线支付，门户也没有开放支付接口。
@@ -186,5 +220,5 @@ git pull
 
 部署和再修改时要遵守：
 
-- 让所有使用者（包括通过网络使用的同事）能拿到**正在运行的那一版**源代码。`.env` 里的 `PORTAL_SOURCE_URL` 会显示在“关于”页、登录页和主页，默认是本仓库。你改了代码，就要把改后的代码公开，并把地址换成你的。
+- 让所有使用者（包括通过网络使用的同事）能拿到**正在运行的那一版**源代码。另有书面授权的除外。`.env` 里的 `PORTAL_SOURCE_URL` 填了就会显示在“关于”页、登录页和主页，默认留空，不显示。
 - 不要移除“关于”页里的署名和原项目链接，也不要去掉菜单里的“关于”入口。

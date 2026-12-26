@@ -597,6 +597,29 @@ a[data-slot='button']:active {
   font-size: 0.95rem;
 }
 
+/* Signing in with Google comes first, then the line that leads to the
+   password. The shared form puts that line above the button. */
+.portal-auth form > .space-y-3 {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 1rem;
+}
+
+.portal-auth form > .space-y-3 > * {
+  margin: 0;
+}
+
+.portal-auth form > .space-y-3 [data-slot='button']::before {
+  width: 1.125rem;
+  height: 1.125rem;
+  background: url('./google.svg') center / contain no-repeat;
+  content: '';
+}
+
+.portal-auth form > .space-y-3 span.bg-background {
+  background: rgb(22 22 28);
+}
+
 .portal-auth .portal-pane {
   background: rgb(22 22 28 / 72%);
   -webkit-backdrop-filter: blur(36px) saturate(1.4);

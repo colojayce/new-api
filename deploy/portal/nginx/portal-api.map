@@ -10,6 +10,9 @@
 "~^POST /api/user/login(/2fa|/verify|/passkey/begin|/passkey/finish)?$" 1;
 "~^POST /api/user/passkey/login/(begin|finish)$" 1;
 "~^POST /api/user/auth/(refresh|logout)$" 1;
+# With Google only. portal.conf adds a check to the second one.
+"~^POST /api/oauth/state$" 1;
+"~^GET /api/oauth/google$" 1;
 "~^GET /api/verify/methods$" 1;
 "~^POST /api/verify$" 1;
 

@@ -17,31 +17,38 @@ import { api } from '@/lib/api'
 import { SignInPage } from '~/pages/sign-in-page'
 
 beforeEach(async () => {
+  localStorage.clear()
   await i18n.changeLanguage('en')
 })
 
+function renderSignIn(status: Record<string, unknown> = {}) {
+  vi.spyOn(api, 'get').mockResolvedValue({
+    data: { success: true, data: status },
+  })
+  const root = createRootRoute()
+  const auth = createRoute({ getParentRoute: () => root, id: '(auth)' })
+  const signIn = createRoute({
+    getParentRoute: () => auth,
+    path: '/sign-in',
+    component: SignInPage,
+  })
+  const router = createRouter({
+    routeTree: root.addChildren([auth.addChildren([signIn])]),
+    history: createMemoryHistory({ initialEntries: ['/sign-in'] }),
+  })
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <RouterProvider router={router as never} />
+    </QueryClientProvider>
+  )
+}
+
+const GOOGLE = { id: 1, name: 'Google', slug: 'google', client_id: 'x' }
+
 describe('SignInPage', () => {
   it('tells the keyboard to leave the username as typed', async () => {
-    vi.spyOn(api, 'get').mockResolvedValue({
-      data: { success: true, data: {} },
-    })
     const user = userEvent.setup()
-    const root = createRootRoute()
-    const auth = createRoute({ getParentRoute: () => root, id: '(auth)' })
-    const signIn = createRoute({
-      getParentRoute: () => auth,
-      path: '/sign-in',
-      component: SignInPage,
-    })
-    const router = createRouter({
-      routeTree: root.addChildren([auth.addChildren([signIn])]),
-      history: createMemoryHistory({ initialEntries: ['/sign-in'] }),
-    })
-    render(
-      <QueryClientProvider client={new QueryClient()}>
-        <RouterProvider router={router as never} />
-      </QueryClientProvider>
-    )
+    renderSignIn()
 
     const username = await screen.findByLabelText('Username or Email')
     await user.type(username, 'alice')
@@ -52,5 +59,23 @@ describe('SignInPage', () => {
     expect(form).toHaveAttribute('autocorrect', 'off')
     expect(form).toHaveAttribute('spellcheck', 'false')
     expect(username).toHaveValue('alice')
+  })
+
+  it('says an account is created when Google sign-up is open', async () => {
+    renderSignIn({ register_enabled: true, custom_oauth_providers: [GOOGLE] })
+
+    expect(
+      await screen.findByRole('button', { name: 'Continue with Google' })
+    ).toBeEnabled()
+    expect(screen.getByText(/your account is created for you/)).toBeVisible()
+  })
+
+  it('sends newcomers to the administrator when sign-up is closed', async () => {
+    renderSignIn({ register_enabled: false, custom_oauth_providers: [GOOGLE] })
+
+    await screen.findByRole('button', { name: 'Continue with Google' })
+    expect(
+      screen.getByText('Accounts are created by your administrator.')
+    ).toBeVisible()
   })
 })
