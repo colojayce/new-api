@@ -33,9 +33,14 @@ export function ModelsPage() {
   const groups = useMemo(
     () =>
       Object.keys(pricing.usableGroup).filter(
-        (group) => !EXCLUDED_GROUPS.includes(group)
+        (group) =>
+          !EXCLUDED_GROUPS.includes(group) &&
+          (group === filters.groupFilter ||
+            pricing.models.some((model) =>
+              model.enable_groups?.includes(group)
+            ))
       ),
-    [pricing.usableGroup]
+    [pricing.usableGroup, pricing.models, filters.groupFilter]
   )
 
   const filterProps = {
@@ -56,6 +61,7 @@ export function ModelsPage() {
     models: pricing.models,
     hasActiveFilters: filters.hasActiveFilters,
     onClearFilters: filters.clearFilters,
+    hideEmptyOptions: true,
   }
   const listProps = {
     models: filters.filteredModels,

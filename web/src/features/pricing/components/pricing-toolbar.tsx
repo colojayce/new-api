@@ -84,6 +84,7 @@ export interface PricingToolbarProps {
   hasActiveFilters: boolean
   activeFilterCount: number
   onClearFilters: () => void
+  hideEmptyOptions?: boolean
 }
 
 export function PricingToolbar(props: PricingToolbarProps) {
@@ -243,6 +244,7 @@ export function PricingToolbar(props: PricingToolbarProps) {
               models={props.models}
               hasActiveFilters={props.hasActiveFilters}
               onClearFilters={props.onClearFilters}
+              hideEmptyOptions={props.hideEmptyOptions}
               className='border-0 bg-transparent p-0 shadow-none'
             />
           </div>

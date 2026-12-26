@@ -52,6 +52,7 @@ type FilterSectionProps = {
   title: string
   value: string
   options: FilterOption[]
+  hideEmptyOptions?: boolean
   onChange: (value: string) => void
 }
 
@@ -73,6 +74,8 @@ export interface PricingSidebarProps {
   models: PricingModel[]
   hasActiveFilters: boolean
   onClearFilters: () => void
+  /** Leaves out choices that match no model, except the chosen one. */
+  hideEmptyOptions?: boolean
   className?: string
 }
 
@@ -120,6 +123,14 @@ function FilterChip(props: {
 }
 
 function FilterSection(props: FilterSectionProps) {
+  const options = props.hideEmptyOptions
+    ? props.options.filter(
+        (option) =>
+          option.count !== 0 ||
+          option.value === FILTER_ALL ||
+          option.value === props.value
+      )
+    : props.options
   return (
     <Collapsible
       defaultOpen
@@ -133,7 +144,7 @@ function FilterSection(props: FilterSectionProps) {
       </CollapsibleTrigger>
       <CollapsibleContent>
         <div className='flex flex-wrap gap-1.5'>
-          {props.options.map((option) => (
+          {options.map((option) => (
             <FilterChip
               key={option.value}
               option={option}
@@ -291,30 +302,35 @@ export const PricingSidebar = memo(function PricingSidebar(
           title={t('Groups')}
           value={props.groupFilter}
           options={groupOptions}
+          hideEmptyOptions={props.hideEmptyOptions}
           onChange={props.onGroupChange}
         />
         <FilterSection
           title={t('All Vendors')}
           value={props.vendorFilter}
           options={vendorOptions}
+          hideEmptyOptions={props.hideEmptyOptions}
           onChange={props.onVendorChange}
         />
         <FilterSection
           title={t('Model Tags')}
           value={props.tagFilter}
           options={tagOptions}
+          hideEmptyOptions={props.hideEmptyOptions}
           onChange={props.onTagChange}
         />
         <FilterSection
           title={t('Pricing Type')}
           value={props.quotaTypeFilter}
           options={quotaOptions}
+          hideEmptyOptions={props.hideEmptyOptions}
           onChange={props.onQuotaTypeChange}
         />
         <FilterSection
           title={t('Endpoint Type')}
           value={props.endpointTypeFilter}
           options={endpointOptions}
+          hideEmptyOptions={props.hideEmptyOptions}
           onChange={props.onEndpointTypeChange}
         />
       </div>
