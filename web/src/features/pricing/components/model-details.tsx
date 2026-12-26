@@ -57,7 +57,10 @@ import {
 } from '@/features/performance-metrics/lib/format'
 import { PluginIcon } from '@/features/task-plugins/components/plugin-icon'
 import { getLobeIcon } from '@/lib/lobe-icon'
-import { requireServerSuccess } from '@/lib/server-error-message'
+import {
+  requireServerSuccess,
+  translateServerText,
+} from '@/lib/server-error-message'
 import { cn } from '@/lib/utils'
 import { useSystemConfigStore } from '@/stores/system-config-store'
 
@@ -79,7 +82,11 @@ import {
   type DynamicPriceEntry,
 } from '../lib/dynamic-price'
 import { parseTags } from '../lib/filters'
-import { getAvailableGroups, isTokenBasedModel } from '../lib/model-helpers'
+import {
+  getAvailableGroups,
+  getGroupDescription,
+  isTokenBasedModel,
+} from '../lib/model-helpers'
 import {
   withBasePricing,
   withOrdinaryPricing,
@@ -1011,6 +1018,24 @@ type GroupPricingSectionProps = {
   showRechargePrice?: boolean
 }
 
+function DescribedGroup(props: {
+  group: string
+  usableGroup: GroupPricingSectionProps['usableGroup']
+}) {
+  const { t } = useTranslation()
+  const description = getGroupDescription(props.usableGroup, props.group)
+  return (
+    <div className='min-w-0'>
+      <GroupBadge group={props.group} size='sm' />
+      {description && (
+        <p className='text-muted-foreground mt-1 text-xs [overflow-wrap:anywhere] whitespace-pre-line'>
+          {translateServerText(t, description)}
+        </p>
+      )}
+    </div>
+  )
+}
+
 // Plugin keys cannot start with an underscore, so this tab value is free.
 const ORDINARY_PRICING_TAB = '__model__'
 
@@ -1235,8 +1260,11 @@ function ProviderGroupPricingSection(
             return (
               <div key={group} className='overflow-hidden rounded-lg border'>
                 <div className='bg-muted/20 flex items-center justify-between gap-3 border-b px-3 py-2'>
-                  <GroupBadge group={group} size='sm' />
-                  <span className='text-muted-foreground font-mono text-xs'>
+                  <DescribedGroup
+                    group={group}
+                    usableGroup={props.usableGroup}
+                  />
+                  <span className='text-muted-foreground shrink-0 font-mono text-xs'>
                     {ratio}x
                   </span>
                 </div>
@@ -1426,7 +1454,9 @@ function ProviderGroupPricingSection(
             header: t('Group'),
             className: thClass,
             cellClassName: 'py-2.5',
-            cell: (group) => <GroupBadge group={group} size='sm' />,
+            cell: (group) => (
+              <DescribedGroup group={group} usableGroup={props.usableGroup} />
+            ),
           },
           {
             id: 'ratio',

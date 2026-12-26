@@ -40,6 +40,20 @@ export function getAvailableGroups(
 }
 
 /**
+ * What an administrator wrote about a group, or an empty string. The pricing
+ * endpoint sends plain text, whatever the declared type says. "User group" is
+ * the server's filler for the viewer's own group and describes nothing.
+ */
+export function getGroupDescription(
+  usableGroup: Record<string, unknown>,
+  group: string
+): string {
+  const description = usableGroup[group]
+  if (typeof description !== 'string' || description === 'User group') return ''
+  return description.trim()
+}
+
+/**
  * Read a configured group ratio while preserving valid zero ratios.
  */
 export function getConfiguredGroupRatio(

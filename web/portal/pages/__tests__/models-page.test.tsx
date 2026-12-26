@@ -35,18 +35,19 @@ const PRICING = {
   ],
   vendors: [],
   group_ratio: { cached: 1 },
-  usable_group: {
-    cached: { desc: 'cached', ratio: 1 },
-    default: { desc: 'User group', ratio: 1 },
-  },
+  usable_group: { cached: 'Cheaper when cached', default: 'User group' },
   supported_endpoint: {},
   auto_groups: [],
 }
 
-function renderModels(address = '/pricing') {
+function renderModels(
+  address = '/pricing',
+  pricingFields: Record<string, unknown> = {}
+) {
+  const data = PRICING.data.map((model) => ({ ...model, ...pricingFields }))
   vi.spyOn(api, 'get').mockImplementation(async (url: string) => ({
     data: url.startsWith('/api/pricing')
-      ? PRICING
+      ? { ...PRICING, data }
       : { success: true, data: {} },
   }))
   const root = createRootRoute()
@@ -106,5 +107,48 @@ describe('ModelsPage filters', () => {
     expect(
       within(panel).getByRole('button', { name: 'default' })
     ).toHaveAttribute('aria-pressed', 'true')
+  })
+})
+
+describe('ModelsPage group descriptions', () => {
+  it.each([
+    { pricing: 'one price', fields: {} },
+    {
+      pricing: 'prices by time of day',
+      fields: {
+        billing_mode: 'tiered_expr',
+        billing_expr:
+          'hour("UTC") < 14 ? tier("peak", p * 2 + c * 8) : tier("off_peak", p * 1 + c * 4)',
+      },
+    },
+  ])('shows them in the details of a model with $pricing', async (example) => {
+    const user = userEvent.setup()
+    renderModels('/pricing', example.fields)
+
+    await user.click(await screen.findByRole('button', { name: 'chat-model' }))
+
+    const details = await screen.findByRole('dialog')
+    expect(
+      await within(details).findByText('Cheaper when cached')
+    ).toBeVisible()
+  })
+
+  it('shows the one of the group chosen as a filter', async () => {
+    const user = userEvent.setup()
+    renderModels()
+
+    const panel = await screen.findByRole('complementary')
+    expect(within(panel).queryByText('Cheaper when cached')).toBeNull()
+    await user.click(within(panel).getByRole('button', { name: /cached/ }))
+
+    expect(await screen.findByText('Cheaper when cached')).toBeVisible()
+  })
+
+  it('shows nothing for a group without a description of its own', async () => {
+    renderModels('/pricing?group=default')
+
+    const panel = await screen.findByRole('complementary')
+    expect(within(panel).getByRole('button', { name: 'default' })).toBeVisible()
+    expect(within(panel).queryByText('User group')).toBeNull()
   })
 })

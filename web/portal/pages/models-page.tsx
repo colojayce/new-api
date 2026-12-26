@@ -16,6 +16,8 @@ import {
 import { EXCLUDED_GROUPS, VIEW_MODES } from '@/features/pricing/constants'
 import { useFilters } from '@/features/pricing/hooks/use-filters'
 import { usePricingData } from '@/features/pricing/hooks/use-pricing-data'
+import { getGroupDescription } from '@/features/pricing/lib/model-helpers'
+import { translateServerText } from '@/lib/server-error-message'
 import { ModelTile } from '~/components/model-tile'
 
 const PAGE_SIZE = 30
@@ -42,6 +44,19 @@ export function ModelsPage() {
       ),
     [pricing.usableGroup, pricing.models, filters.groupFilter]
   )
+  const groupDescriptions = useMemo(
+    () =>
+      Object.fromEntries(
+        groups.map((group) => [
+          group,
+          translateServerText(
+            t,
+            getGroupDescription(pricing.usableGroup, group)
+          ),
+        ])
+      ),
+    [groups, pricing.usableGroup, t]
+  )
 
   const filterProps = {
     quotaTypeFilter: filters.quotaTypeFilter,
@@ -57,6 +72,7 @@ export function ModelsPage() {
     vendors: pricing.vendors,
     groups,
     groupRatios: pricing.groupRatio,
+    groupDescriptions,
     tags: filters.availableTags,
     models: pricing.models,
     hasActiveFilters: filters.hasActiveFilters,
