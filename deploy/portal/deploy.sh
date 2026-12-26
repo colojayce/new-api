@@ -36,6 +36,9 @@ case ",$(setting COMPOSE_PROFILES)," in
     [ "$(setting SESSION_COOKIE_SECURE)" = true ] || fail "开公网前，请先设置 SESSION_COOKIE_SECURE=true。" ;;
 esac
 
+host_ports=$(setting HOST_PORTS)
+[[ "$host_ports" =~ ^([0-9]+(,[0-9]+)*)?$ ]] || fail "HOST_PORTS 只能填端口号，多个用英文逗号隔开，例如 3425,11434。"
+
 docker compose up -d --build --wait --remove-orphans || {
   docker compose ps
   fail "有服务没有正常启动。查看原因：docker compose logs --tail 50"
@@ -47,6 +50,14 @@ echo
 echo "启动完成。"
 echo "  门户（同事用）：http://<服务器地址>:${portal_port:-28680}"
 echo "  管理界面：      http://127.0.0.1:${admin_port:-28681}（默认只能在服务器本机打开）"
+
+for port in ${host_ports//,/ }; do
+  if docker compose exec -T host-ports socat -u OPEN:/dev/null "TCP4:127.0.0.1:$port" 2>/dev/null; then
+    echo "  本机服务 ${port}：  渠道的 API 地址填 http://host.internal:${port}"
+  else
+    echo "提醒：服务器的 127.0.0.1:${port} 现在没有服务在监听，请确认它已启动、端口没填错。"
+  fi
+done
 
 sql() { docker compose exec -T postgres psql -U newapi -d newapi -Atqc "$1"; }
 

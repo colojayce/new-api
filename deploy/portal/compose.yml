@@ -102,6 +102,51 @@ services:
       timeout: 3s
       retries: 12
 
+  # Lets new-api reach services that listen only on this server's 127.0.0.1, as
+  # http://host.internal:<port>. Off (no containers) unless HOST_PORTS is set.
+  # The two halves meet in a socket file, so no port is opened on the server
+  # and its firewall is not involved.
+  host-ports:
+    image: &socat alpine/socat:1.8.0.3
+    restart: unless-stopped
+    network_mode: host
+    # "0" when HOST_PORTS is empty, "01" when it is set.
+    deploy: &host-ports-count { replicas: "0${HOST_PORTS:+1}" }
+    environment: &host-ports-list
+      HOST_PORTS: ${HOST_PORTS:-}
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        for port in $$(echo "$$HOST_PORTS" | tr , ' '); do
+          socat UNIX-LISTEN:/sockets/$$port,fork,unlink-early TCP4:127.0.0.1:$$port &
+        done
+        wait
+    init: true
+    volumes: [host-sockets:/sockets]
+    logging: &small-log
+      driver: json-file
+      options: { max-size: 10m, max-file: "2" }
+
+  host-ports-inside:
+    image: *socat
+    restart: unless-stopped
+    networks:
+      internal:
+        # Ends in .internal because Ollama refuses other names.
+        aliases: [host.internal]
+    deploy: *host-ports-count
+    environment: *host-ports-list
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        for port in $$(echo "$$HOST_PORTS" | tr , ' '); do
+          socat TCP-LISTEN:$$port,fork,reuseaddr UNIX-CONNECT:/sockets/$$port &
+        done
+        wait
+    init: true
+    volumes: [host-sockets:/sockets]
+    logging: *small-log
+
   # Public access. Off unless COMPOSE_PROFILES=tunnel; see README.
   cloudflared:
     <<: *common
@@ -120,3 +165,4 @@ volumes:
   postgres-data:
   new-api-data:
   new-api-logs:
+  host-sockets:
