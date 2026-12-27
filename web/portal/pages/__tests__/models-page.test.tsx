@@ -40,14 +40,10 @@ const PRICING = {
   auto_groups: [],
 }
 
-function renderModels(
-  address = '/pricing',
-  pricingFields: Record<string, unknown> = {}
-) {
-  const data = PRICING.data.map((model) => ({ ...model, ...pricingFields }))
+function renderModels(address = '/pricing') {
   vi.spyOn(api, 'get').mockImplementation(async (url: string) => ({
     data: url.startsWith('/api/pricing')
-      ? { ...PRICING, data }
+      ? PRICING
       : { success: true, data: {} },
   }))
   const root = createRootRoute()
@@ -110,45 +106,43 @@ describe('ModelsPage filters', () => {
   })
 })
 
-describe('ModelsPage group descriptions', () => {
-  it.each([
-    { pricing: 'one price', fields: {} },
-    {
-      pricing: 'prices by time of day',
-      fields: {
-        billing_mode: 'tiered_expr',
-        billing_expr:
-          'hour("UTC") < 14 ? tier("peak", p * 2 + c * 8) : tier("off_peak", p * 1 + c * 4)',
-      },
-    },
-  ])('shows them in the details of a model with $pricing', async (example) => {
+describe('ModelsPage group notice', () => {
+  it('shows every described group above the models, not in the filters', async () => {
+    renderModels()
+
+    const notice = await screen.findByRole('note', { name: 'About the groups' })
+    expect(within(notice).getByText('cached')).toBeVisible()
+    expect(within(notice).getByText('Cheaper when cached')).toBeVisible()
+    expect(
+      within(screen.getByRole('complementary')).queryByText(
+        'Cheaper when cached'
+      )
+    ).toBeNull()
+  })
+
+  it('shows only the chosen group, and nothing when it has no description', async () => {
+    renderModels('/pricing?group=default')
+
+    const panel = await screen.findByRole('complementary')
+    expect(screen.queryByRole('note')).toBeNull()
+
+    await userEvent.click(within(panel).getByRole('button', { name: /cached/ }))
+    expect(await screen.findByRole('note')).toHaveTextContent(
+      'Cheaper when cached'
+    )
+  })
+
+  it('shows it once in the details, whichever tab is open', async () => {
     const user = userEvent.setup()
-    renderModels('/pricing', example.fields)
+    renderModels()
 
     await user.click(await screen.findByRole('button', { name: 'chat-model' }))
 
     const details = await screen.findByRole('dialog')
     expect(
-      await within(details).findByText('Cheaper when cached')
-    ).toBeVisible()
-  })
-
-  it('shows the one of the group chosen as a filter', async () => {
-    const user = userEvent.setup()
-    renderModels()
-
-    const panel = await screen.findByRole('complementary')
-    expect(within(panel).queryByText('Cheaper when cached')).toBeNull()
-    await user.click(within(panel).getByRole('button', { name: /cached/ }))
-
-    expect(await screen.findByText('Cheaper when cached')).toBeVisible()
-  })
-
-  it('shows nothing for a group without a description of its own', async () => {
-    renderModels('/pricing?group=default')
-
-    const panel = await screen.findByRole('complementary')
-    expect(within(panel).getByRole('button', { name: 'default' })).toBeVisible()
-    expect(within(panel).queryByText('User group')).toBeNull()
+      await within(details).findAllByText('Cheaper when cached')
+    ).toHaveLength(1)
+    await user.click(within(details).getByRole('tab', { name: 'API' }))
+    expect(within(details).getByRole('note')).toBeVisible()
   })
 })

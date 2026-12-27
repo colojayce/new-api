@@ -220,8 +220,8 @@ git pull
 
 - `web/portal/`、`web/rsbuild.portal.config.ts`、`web/tsconfig.portal.json`、`web/vitest.portal.config.ts`：新增给使用者的门户，部分文件由 `web/src/` 里的对应文件改写。
 - `deploy/portal/`：新增部署文件。
-- `web/src/features/pricing/components/` 里的 `pricing-sidebar.tsx` 和 `pricing-toolbar.tsx`：增加 `hideEmptyOptions` 和 `groupDescriptions` 选项，默认不启用，只有门户使用。
-- `web/src/features/pricing/` 里的 `components/model-details.tsx` 和 `lib/model-helpers.ts`：模型详情的“按分组定价”显示分组说明。
+- `web/src/features/pricing/components/` 里的 `pricing-sidebar.tsx` 和 `pricing-toolbar.tsx`：增加 `hideEmptyOptions` 选项，默认关闭，只有门户使用。
+- `web/src/features/pricing/components/model-details.tsx`：增加可选的 `notice` 位置，只有门户用它显示分组说明。
 - 原项目的后端没有修改。管理界面和后端都使用官方镜像 `calciumion/new-api`，不包含上面的修改。
 
 部署和再修改时要遵守：

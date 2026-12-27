@@ -30,7 +30,7 @@ import {
   Sparkles,
   Timer,
 } from 'lucide-react'
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { CopyButton } from '@/components/copy-button'
@@ -57,10 +57,7 @@ import {
 } from '@/features/performance-metrics/lib/format'
 import { PluginIcon } from '@/features/task-plugins/components/plugin-icon'
 import { getLobeIcon } from '@/lib/lobe-icon'
-import {
-  requireServerSuccess,
-  translateServerText,
-} from '@/lib/server-error-message'
+import { requireServerSuccess } from '@/lib/server-error-message'
 import { cn } from '@/lib/utils'
 import { useSystemConfigStore } from '@/stores/system-config-store'
 
@@ -82,11 +79,7 @@ import {
   type DynamicPriceEntry,
 } from '../lib/dynamic-price'
 import { parseTags } from '../lib/filters'
-import {
-  getAvailableGroups,
-  getGroupDescription,
-  isTokenBasedModel,
-} from '../lib/model-helpers'
+import { getAvailableGroups, isTokenBasedModel } from '../lib/model-helpers'
 import {
   withBasePricing,
   withOrdinaryPricing,
@@ -1018,24 +1011,6 @@ type GroupPricingSectionProps = {
   showRechargePrice?: boolean
 }
 
-function DescribedGroup(props: {
-  group: string
-  usableGroup: GroupPricingSectionProps['usableGroup']
-}) {
-  const { t } = useTranslation()
-  const description = getGroupDescription(props.usableGroup, props.group)
-  return (
-    <div className='min-w-0'>
-      <GroupBadge group={props.group} size='sm' />
-      {description && (
-        <p className='text-muted-foreground mt-1 text-xs [overflow-wrap:anywhere] whitespace-pre-line'>
-          {translateServerText(t, description)}
-        </p>
-      )}
-    </div>
-  )
-}
-
 // Plugin keys cannot start with an underscore, so this tab value is free.
 const ORDINARY_PRICING_TAB = '__model__'
 
@@ -1260,11 +1235,8 @@ function ProviderGroupPricingSection(
             return (
               <div key={group} className='overflow-hidden rounded-lg border'>
                 <div className='bg-muted/20 flex items-center justify-between gap-3 border-b px-3 py-2'>
-                  <DescribedGroup
-                    group={group}
-                    usableGroup={props.usableGroup}
-                  />
-                  <span className='text-muted-foreground shrink-0 font-mono text-xs'>
+                  <GroupBadge group={group} size='sm' />
+                  <span className='text-muted-foreground font-mono text-xs'>
                     {ratio}x
                   </span>
                 </div>
@@ -1454,9 +1426,7 @@ function ProviderGroupPricingSection(
             header: t('Group'),
             className: thClass,
             cellClassName: 'py-2.5',
-            cell: (group) => (
-              <DescribedGroup group={group} usableGroup={props.usableGroup} />
-            ),
+            cell: (group) => <GroupBadge group={group} size='sm' />,
           },
           {
             id: 'ratio',
@@ -1533,6 +1503,8 @@ export interface ModelDetailsContentProps {
   usdExchangeRate: number
   tokenUnit: TokenUnit
   showRechargePrice?: boolean
+  /** Shown between the model's name and the tabs. */
+  notice?: ReactNode
 }
 
 export function ModelDetailsContent(props: ModelDetailsContentProps) {
@@ -1558,6 +1530,8 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
   return (
     <div className='@container/details space-y-4'>
       <ModelHeader model={props.model} />
+
+      {props.notice}
 
       <Tabs defaultValue='overview' className='gap-4'>
         <TabsList className='bg-muted/60 grid w-full grid-cols-3 gap-1 rounded-lg p-1 group-data-horizontal/tabs:h-auto'>

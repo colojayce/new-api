@@ -46,7 +46,6 @@ type FilterOption = {
   count?: number
   suffix?: string
   icon?: ReactNode
-  description?: string
 }
 
 type FilterSectionProps = {
@@ -71,8 +70,6 @@ export interface PricingSidebarProps {
   vendors: PricingVendor[]
   groups: string[]
   groupRatios?: Record<string, number>
-  /** Shown below the groups for the one that is chosen. */
-  groupDescriptions?: Record<string, string>
   tags: string[]
   models: PricingModel[]
   hasActiveFilters: boolean
@@ -134,9 +131,6 @@ function FilterSection(props: FilterSectionProps) {
           option.value === props.value
       )
     : props.options
-  const description = options.find(
-    (option) => option.value === props.value
-  )?.description
   return (
     <Collapsible
       defaultOpen
@@ -159,11 +153,6 @@ function FilterSection(props: FilterSectionProps) {
             />
           ))}
         </div>
-        {description && (
-          <p className='text-muted-foreground mt-2 text-xs [overflow-wrap:anywhere] whitespace-pre-line'>
-            {description}
-          </p>
-        )}
       </CollapsibleContent>
     </Collapsible>
   )
@@ -226,7 +215,6 @@ export const PricingSidebar = memo(function PricingSidebar(
       value: group,
       label: group,
       suffix: formatGroupRatio(props.groupRatios?.[group]),
-      description: props.groupDescriptions?.[group],
     })),
   ]
 
