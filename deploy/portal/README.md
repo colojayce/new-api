@@ -212,6 +212,16 @@ git pull
 
 开启后，公司内部也要用 HTTPS 域名访问，用 `http://` 登录会很快掉线。
 
+### 调用模型用另一个域名
+
+想让网页和模型调用走不同的线路时，在 `.env` 里填调用地址，再运行 `./deploy.sh`：
+
+```env
+PORTAL_API_URL=https://api.example.com
+```
+
+主页、接入说明、密钥页和模型详情会显示这个地址；留空就显示门户地址。这个域名要自己转发到门户，并且只放行 `/v1/`。系统设置里的**服务器地址**仍然填门户地址，否则 Google 登录会失败。
+
 ## 许可证和修改说明
 
 本分支是 [QuantumNous/new-api](https://github.com/QuantumNous/new-api) 的**修改版**，整体按 [AGPL-3.0](../../LICENSE) 发布，并遵守 [NOTICE](../../NOTICE) 里的附加条款。

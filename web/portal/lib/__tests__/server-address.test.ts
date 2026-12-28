@@ -22,4 +22,13 @@ describe('resolveServerAddress', () => {
       'https://api.example.com'
     )
   })
+
+  it.each(['https://portal.example.com', 'http://localhost:3000', undefined])(
+    'prefers a separate API address when the setting is %j',
+    (value) => {
+      expect(
+        resolveServerAddress(value, ORIGIN, 'https://api.example.com')
+      ).toBe('https://api.example.com')
+    }
+  )
 })

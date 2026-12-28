@@ -8,7 +8,8 @@ COPY web/portal/package.json web/portal/bun.lock ./portal/
 RUN cd portal && bun install --frozen-lockfile
 COPY web ./
 ARG PORTAL_SOURCE_URL=
-RUN VITE_PORTAL_SOURCE_URL="$PORTAL_SOURCE_URL" bunx rsbuild build -c rsbuild.portal.config.ts
+ARG PORTAL_API_URL=
+RUN VITE_PORTAL_SOURCE_URL="$PORTAL_SOURCE_URL" VITE_PORTAL_API_URL="$PORTAL_API_URL" bunx rsbuild build -c rsbuild.portal.config.ts
 
 FROM nginx:1.29-alpine
 COPY deploy/portal/nginx/nginx.conf deploy/portal/nginx/portal-api.map /etc/nginx/

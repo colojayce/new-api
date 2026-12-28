@@ -36,6 +36,9 @@ case ",$(setting COMPOSE_PROFILES)," in
     [ "$(setting SESSION_COOKIE_SECURE)" = true ] || fail "开公网前，请先设置 SESSION_COOKIE_SECURE=true。" ;;
 esac
 
+api_url=$(setting PORTAL_API_URL)
+[[ "$api_url" =~ ^(https?://[A-Za-z0-9.-]+(:[0-9]+)?)?$ ]] || fail "PORTAL_API_URL 只填到域名，例如 https://api.example.com，不要带 /v1、末尾的斜杠、引号或空格。"
+
 host_ports=$(setting HOST_PORTS)
 [[ "$host_ports" =~ ^([0-9]+(,[0-9]+)*)?$ ]] || fail "HOST_PORTS 只能填端口号，多个用英文逗号隔开，例如 3425,11434。"
 

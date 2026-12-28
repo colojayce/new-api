@@ -25,6 +25,9 @@ export default defineConfig(({ envMode }) => {
         'import.meta.env.VITE_PORTAL_SOURCE_URL': JSON.stringify(
           process.env.VITE_PORTAL_SOURCE_URL ?? ''
         ),
+        'import.meta.env.VITE_PORTAL_API_URL': JSON.stringify(
+          process.env.VITE_PORTAL_API_URL ?? ''
+        ),
       },
     },
     resolve: {
