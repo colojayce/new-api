@@ -33,6 +33,7 @@ export function buildMagpieLink(site: MagpieSite): string {
   const params = new URLSearchParams({
     name: site.name,
     chat: `${site.apiUrl}/v1`,
+    responses: `${site.apiUrl}/v1`,
     anthropic: site.apiUrl,
   })
   const balance = balancePath(site.currency)

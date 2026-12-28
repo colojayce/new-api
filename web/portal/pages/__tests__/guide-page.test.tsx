@@ -65,7 +65,7 @@ describe('GuidePage', () => {
     }
   })
 
-  it('gives Magpie both addresses after the #, and no key', async () => {
+  it('gives Magpie the address of every protocol after the #, and no key', async () => {
     renderGuide()
 
     const link = await screen.findByRole('link', { name: 'Add to Magpie' })
@@ -79,6 +79,7 @@ describe('GuidePage', () => {
     expect(params).toMatchObject({
       name: expect.stringMatching(/.+/),
       chat: `${ORIGIN}/v1`,
+      responses: `${ORIGIN}/v1`,
       anthropic: ORIGIN,
     })
     expect(params).not.toHaveProperty('key')

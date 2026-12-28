@@ -24,6 +24,7 @@ describe('buildMagpieLink', () => {
     expect(read({})).toEqual({
       name: '公司 AI',
       chat: 'https://api.example.com/v1',
+      responses: 'https://api.example.com/v1',
       anthropic: 'https://api.example.com',
       balance: 'https://api.example.com/api/usage/token/',
       balance_path: '$ data.user_quota.total_available / 500000',
@@ -72,6 +73,6 @@ describe('buildMagpieLink', () => {
           apiUrl: 'http://10.0.0.8:28680',
         })
       )
-    ).toEqual(['name', 'chat', 'anthropic'])
+    ).toEqual(['name', 'chat', 'responses', 'anthropic'])
   })
 })
