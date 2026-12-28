@@ -10,13 +10,14 @@ import { buildMagpieLink } from './magpie-link'
 
 export function MagpieTutorial() {
   const { t } = useTranslation()
-  const { systemName, logo } = useSystemConfig()
+  const { systemName, logo, currency } = useSystemConfig()
   const apiUrl = useServerAddress()
   const importLink = buildMagpieLink({
     name: systemName,
     apiUrl,
     siteUrl: window.location.origin,
     logo,
+    currency,
   })
 
   return (

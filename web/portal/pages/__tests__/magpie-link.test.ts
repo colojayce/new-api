@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
+import {
+  type CurrencyConfig,
+  DEFAULT_CURRENCY_CONFIG,
+} from '@/stores/system-config-store'
 import { buildMagpieLink } from '~/pages/guide/magpie-link'
 
 const SITE = {
@@ -7,6 +11,7 @@ const SITE = {
   apiUrl: 'https://api.example.com',
   siteUrl: 'https://portal.example.com',
   logo: '/logo.png',
+  currency: DEFAULT_CURRENCY_CONFIG,
 }
 
 const read = (site: Partial<typeof SITE>) =>
@@ -20,6 +25,8 @@ describe('buildMagpieLink', () => {
       name: '公司 AI',
       chat: 'https://api.example.com/v1',
       anthropic: 'https://api.example.com',
+      balance: 'https://api.example.com/api/usage/token/',
+      balance_path: '$ data.user_quota.total_available / 500000',
       website: 'https://portal.example.com',
       keys: 'https://portal.example.com/keys',
       icon: 'https://portal.example.com/logo.png',
@@ -38,11 +45,33 @@ describe('buildMagpieLink', () => {
     }
   )
 
+  it('shows the balance in yuan when the portal does', () => {
+    const currency: CurrencyConfig = {
+      ...DEFAULT_CURRENCY_CONFIG,
+      quotaDisplayType: 'CNY',
+      usdExchangeRate: 6.7,
+    }
+    expect(read({ currency }).balance_path).toBe(
+      '¥ data.user_quota.total_available / 500000 * 6.7'
+    )
+  })
+
+  it.each(['TOKENS', 'CUSTOM'] as const)(
+    'gives no balance in an amount Magpie cannot show: %s',
+    (quotaDisplayType) => {
+      const currency = { ...DEFAULT_CURRENCY_CONFIG, quotaDisplayType }
+      expect(read({ currency })).not.toHaveProperty('balance')
+    }
+  )
+
   it('leaves out the site when the portal is not on https', () => {
-    expect(Object.keys(read({ siteUrl: 'http://10.0.0.8:28680' }))).toEqual([
-      'name',
-      'chat',
-      'anthropic',
-    ])
+    expect(
+      Object.keys(
+        read({
+          siteUrl: 'http://10.0.0.8:28680',
+          apiUrl: 'http://10.0.0.8:28680',
+        })
+      )
+    ).toEqual(['name', 'chat', 'anthropic'])
   })
 })

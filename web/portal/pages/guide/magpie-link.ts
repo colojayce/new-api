@@ -1,3 +1,5 @@
+import type { CurrencyConfig } from '@/stores/system-config-store'
+
 type MagpieSite = {
   name: string
   /** Where models are called, without `/v1`. */
@@ -6,6 +8,20 @@ type MagpieSite = {
   siteUrl: string
   /** As set by the administrator: a path here, or a full address. */
   logo: string
+  currency: CurrencyConfig
+}
+
+/**
+ * Where Magpie finds the account's balance in the reply of `/api/usage/token/`.
+ * It knows only `$` and `¥`, so other ways of showing amounts get none.
+ */
+function balancePath(currency: CurrencyConfig): string | undefined {
+  const amount = `data.user_quota.total_available / ${currency.quotaPerUnit}`
+  if (currency.quotaDisplayType === 'USD') return `$ ${amount}`
+  if (currency.quotaDisplayType === 'CNY') {
+    return `¥ ${amount} * ${currency.usdExchangeRate}`
+  }
+  return undefined
 }
 
 /**
@@ -19,7 +35,12 @@ export function buildMagpieLink(site: MagpieSite): string {
     chat: `${site.apiUrl}/v1`,
     anthropic: site.apiUrl,
   })
-  // Magpie takes these over https only.
+  const balance = balancePath(site.currency)
+  if (balance && site.apiUrl.startsWith('https://')) {
+    params.set('balance', `${site.apiUrl}/api/usage/token/`)
+    params.set('balance_path', balance)
+  }
+  // Magpie takes these over https only, like the balance.
   if (site.siteUrl.startsWith('https://')) {
     params.set('website', site.siteUrl)
     params.set('keys', `${site.siteUrl}/keys`)
