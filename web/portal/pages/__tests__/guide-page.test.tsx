@@ -38,12 +38,13 @@ beforeEach(async () => {
 })
 
 describe('GuidePage', () => {
-  it('gives dsh the /v1 address its custom provider form asks for', async () => {
+  it('recommends Magpie for dsh and still gives the direct /v1 address', async () => {
     renderGuide()
 
     const command = await screen.findByText('npx @deepseek-ai/dsh web')
-    const steps = within(command.closest('ol') as HTMLElement)
-    expect(await steps.findByText(`${ORIGIN}/v1`)).toBeVisible()
+    const card = within(command.closest('[data-slot="card"]') as HTMLElement)
+    expect(card.getByText(/recommend connecting it with Magpie/)).toBeVisible()
+    expect(await card.findByText(`${ORIGIN}/v1`)).toBeVisible()
   })
 
   it('gives each protocol the base URL its clients expect', async () => {

@@ -107,12 +107,8 @@
   "Full address, if your tool asks for it": "Full address, if your tool asks for it",
   "Key header, for your own programs": "Key header, for your own programs",
   "Connect DeepSeek Harness (dsh)": "Connect DeepSeek Harness (dsh)",
-  "DeepSeek's open-source agent. This connects it directly, without Magpie.": "DeepSeek's open-source agent. This connects it directly, without Magpie.",
-  "Start dsh": "Start dsh",
-  "Install Node.js 24 or later, then run this in a terminal. dsh opens in your browser.": "Install Node.js 24 or later, then run this in a terminal. dsh opens in your browser.",
-  "Terminal command": "Terminal command",
-  "Add this portal": "Add this portal",
-  "Open Settings → Models → Add model provider → Custom model API. Fill in these two values and your API key, and keep the protocol on OpenAI Chat Completions.": "Open Settings → Models → Add model provider → Custom model API. Fill in these two values and your API key, and keep the protocol on OpenAI Chat Completions.",
-  "API address (Base URL)": "API address (Base URL)",
-  "Click Fetch available models, tick the ones you want, then click Create provider. Pick a model next to the message box to start.": "Click Fetch available models, tick the ones you want, then click Create provider. Pick a model next to the message box to start."
+  "We recommend connecting it with Magpie, as described above.": "We recommend connecting it with Magpie, as described above.",
+  "To connect it directly, start dsh and open Settings → Models → Add model provider → Custom model API. Enter portal as the Provider ID, fill in the API address and your key, then fetch and add the models.": "To connect it directly, start dsh and open Settings → Models → Add model provider → Custom model API. Enter portal as the Provider ID, fill in the API address and your key, then fetch and add the models.",
+  "Start command (needs Node.js 24 or later)": "Start command (needs Node.js 24 or later)",
+  "API address (Base URL)": "API address (Base URL)"
 }

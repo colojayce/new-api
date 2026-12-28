@@ -107,12 +107,8 @@
   "Full address, if your tool asks for it": "完整地址（工具要求时填写）",
   "Key header, for your own programs": "密钥请求头（自己写程序时用）",
   "Connect DeepSeek Harness (dsh)": "接入 DeepSeek Harness（dsh）",
-  "DeepSeek's open-source agent. This connects it directly, without Magpie.": "DeepSeek 官方的开源 Agent。这里是直接接入，不需要 Magpie。",
-  "Start dsh": "启动 dsh",
-  "Install Node.js 24 or later, then run this in a terminal. dsh opens in your browser.": "先装好 Node.js 24 或更高版本，再在终端运行下面的命令，dsh 会在浏览器里打开。",
-  "Terminal command": "终端命令",
-  "Add this portal": "添加本站",
-  "Open Settings → Models → Add model provider → Custom model API. Fill in these two values and your API key, and keep the protocol on OpenAI Chat Completions.": "打开“设置 → 模型 → 添加模型提供商 → 自定义模型 API”，填写下面两项和你的 API 密钥，协议保持 OpenAI Chat Completions。",
-  "API address (Base URL)": "API 地址",
-  "Click Fetch available models, tick the ones you want, then click Create provider. Pick a model next to the message box to start.": "点“获取可用模型”，勾选要用的模型，再点“创建提供商”。然后在输入框旁边选模型，就能开始对话。"
+  "We recommend connecting it with Magpie, as described above.": "推荐用上面的 Magpie 接入，更省事。",
+  "To connect it directly, start dsh and open Settings → Models → Add model provider → Custom model API. Enter portal as the Provider ID, fill in the API address and your key, then fetch and add the models.": "想直接接入的话，启动 dsh，打开“设置 → 模型 → 添加模型提供商 → 自定义模型 API”，Provider ID 填 portal，再填 API 地址和密钥，获取并添加模型即可。",
+  "Start command (needs Node.js 24 or later)": "启动命令（需要 Node.js 24 或更高版本）",
+  "API address (Base URL)": "API 地址"
 }

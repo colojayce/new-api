@@ -6,8 +6,6 @@ import { buttonVariants } from '@/components/ui/button'
 import { useSystemConfig } from '@/hooks/use-system-config'
 import { useServerAddress } from '~/lib/use-server-address'
 
-import { Step } from './step'
-
 export function MagpieTutorial() {
   const { t } = useTranslation()
   const { systemName } = useSystemConfig()
@@ -49,6 +47,23 @@ export function MagpieTutorial() {
         </Step>
       </ol>
     </div>
+  )
+}
+
+function Step(props: { number: number; title: string; children: ReactNode }) {
+  return (
+    <li className='flex gap-3'>
+      <span
+        aria-hidden='true'
+        className='bg-ring/15 text-ring flex size-7 shrink-0 items-center justify-center rounded-full font-semibold tabular-nums'
+      >
+        {props.number}
+      </span>
+      <div className='min-w-0 flex-1 space-y-2.5'>
+        <h3 className='text-foreground pt-0.5 font-semibold'>{props.title}</h3>
+        {props.children}
+      </div>
+    </li>
   )
 }
 
