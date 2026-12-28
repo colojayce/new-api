@@ -4,6 +4,7 @@ import { SectionPageLayout } from '@/components/layout'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { LinkButton } from '~/components/link-button'
 
+import { DshTutorial } from './dsh-tutorial'
 import { MagpieTutorial } from './magpie-tutorial'
 import { Troubleshooting } from './troubleshooting'
 import { UrlTutorial } from './url-tutorial'
@@ -27,6 +28,14 @@ export function GuidePage() {
             </CardHeader>
             <CardContent>
               <MagpieTutorial />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>{t('Connect DeepSeek Harness (dsh)')}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <DshTutorial />
             </CardContent>
           </Card>
           <Card>

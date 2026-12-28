@@ -38,6 +38,14 @@ beforeEach(async () => {
 })
 
 describe('GuidePage', () => {
+  it('gives dsh the /v1 address its custom provider form asks for', async () => {
+    renderGuide()
+
+    const command = await screen.findByText('npx @deepseek-ai/dsh web')
+    const steps = within(command.closest('ol') as HTMLElement)
+    expect(await steps.findByText(`${ORIGIN}/v1`)).toBeVisible()
+  })
+
   it('gives each protocol the base URL its clients expect', async () => {
     const user = userEvent.setup()
     renderGuide()

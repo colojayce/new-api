@@ -105,5 +105,14 @@
   "Codex uses this one.": "Codex uses this one.",
   "Claude Code uses this one. The Base URL has no /v1 at the end.": "Claude Code uses this one. The Base URL has no /v1 at the end.",
   "Full address, if your tool asks for it": "Full address, if your tool asks for it",
-  "Key header, for your own programs": "Key header, for your own programs"
+  "Key header, for your own programs": "Key header, for your own programs",
+  "Connect DeepSeek Harness (dsh)": "Connect DeepSeek Harness (dsh)",
+  "DeepSeek's open-source agent. This connects it directly, without Magpie.": "DeepSeek's open-source agent. This connects it directly, without Magpie.",
+  "Start dsh": "Start dsh",
+  "Install Node.js 24 or later, then run this in a terminal. dsh opens in your browser.": "Install Node.js 24 or later, then run this in a terminal. dsh opens in your browser.",
+  "Terminal command": "Terminal command",
+  "Add this portal": "Add this portal",
+  "Open Settings → Models → Add model provider → Custom model API. Fill in these two values and your API key, and keep the protocol on OpenAI Chat Completions.": "Open Settings → Models → Add model provider → Custom model API. Fill in these two values and your API key, and keep the protocol on OpenAI Chat Completions.",
+  "API address (Base URL)": "API address (Base URL)",
+  "Click Fetch available models, tick the ones you want, then click Create provider. Pick a model next to the message box to start.": "Click Fetch available models, tick the ones you want, then click Create provider. Pick a model next to the message box to start."
 }
