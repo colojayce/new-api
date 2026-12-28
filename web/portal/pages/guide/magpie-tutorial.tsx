@@ -6,17 +6,18 @@ import { buttonVariants } from '@/components/ui/button'
 import { useSystemConfig } from '@/hooks/use-system-config'
 import { useServerAddress } from '~/lib/use-server-address'
 
+import { buildMagpieLink } from './magpie-link'
+
 export function MagpieTutorial() {
   const { t } = useTranslation()
-  const { systemName } = useSystemConfig()
-  const origin = useServerAddress()
-  // The key is left out for the person to paste in Magpie: the link stays in
-  // the browser's history.
-  const importLink = `https://usemagpie.ai/import#${new URLSearchParams({
+  const { systemName, logo } = useSystemConfig()
+  const apiUrl = useServerAddress()
+  const importLink = buildMagpieLink({
     name: systemName,
-    chat: `${origin}/v1`,
-    anthropic: origin,
-  })}`
+    apiUrl,
+    siteUrl: window.location.origin,
+    logo,
+  })
 
   return (
     <div className='text-muted-foreground space-y-5 text-sm leading-relaxed'>
