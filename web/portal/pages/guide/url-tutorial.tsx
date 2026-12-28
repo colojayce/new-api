@@ -49,7 +49,7 @@ export function UrlTutorial() {
         <TextLink to='/pricing'>{t('All models')}</TextLink>
       </div>
       <Tabs defaultValue={PROTOCOLS[0].id} className='min-w-0'>
-        <TabsList className='max-w-full justify-start overflow-x-auto'>
+        <TabsList className='no-scrollbar max-w-full justify-start overflow-x-auto overflow-y-hidden'>
           {PROTOCOLS.map((protocol) => (
             <TabsTrigger key={protocol.id} value={protocol.id}>
               {protocol.name}

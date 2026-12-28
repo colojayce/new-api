@@ -64,6 +64,16 @@ describe('GuidePage', () => {
     }
   })
 
+  it('lets the protocol tabs slide sideways without a scrollbar', async () => {
+    renderGuide()
+
+    expect(await screen.findByRole('tablist')).toHaveClass(
+      'no-scrollbar',
+      'overflow-x-auto',
+      'overflow-y-hidden'
+    )
+  })
+
   it('gives Magpie both addresses after the #, and no key', async () => {
     renderGuide()
 
