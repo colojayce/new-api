@@ -6,7 +6,6 @@ import {
   RouterProvider,
 } from '@tanstack/react-router'
 import { render, screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import i18n from 'i18next'
 
 import '~/i18n'
@@ -47,31 +46,23 @@ describe('GuidePage', () => {
     expect(await card.findByText(`${ORIGIN}/v1`)).toBeVisible()
   })
 
-  it('gives each protocol the base URL its clients expect', async () => {
-    const user = userEvent.setup()
+  it('recommends Magpie, then lists the protocol and URLs of each tool', async () => {
     renderGuide()
 
-    for (const [name, baseUrl, address] of [
-      ['OpenAI Chat', `${ORIGIN}/v1`, '/v1/chat/completions'],
-      ['OpenAI Responses', `${ORIGIN}/v1`, '/v1/responses'],
-      ['Anthropic', ORIGIN, '/v1/messages'],
+    expect(
+      await screen.findByText(/recommend managing your tools with Magpie/)
+    ).toBeVisible()
+    for (const [name, protocol, baseUrl, address] of [
+      ['Codex', 'OpenAI Responses', `${ORIGIN}/v1`, '/v1/responses'],
+      ['Claude Code', 'Anthropic Messages', ORIGIN, '/v1/messages'],
+      ['Other tools', 'OpenAI Chat', `${ORIGIN}/v1`, '/v1/chat/completions'],
     ]) {
-      await user.click(await screen.findByRole('tab', { name }))
-
-      const panel = within(screen.getByRole('tabpanel'))
-      expect(await panel.findByText(baseUrl)).toBeVisible()
-      expect(panel.getByText(ORIGIN + address)).toBeVisible()
+      const heading = screen.getByRole('heading', { name })
+      const row = within(heading.closest('li') as HTMLElement)
+      expect(row.getByText(protocol)).toBeVisible()
+      expect(await row.findByText(baseUrl)).toBeVisible()
+      expect(row.getByText(ORIGIN + address)).toBeVisible()
     }
-  })
-
-  it('lets the protocol tabs slide sideways without a scrollbar', async () => {
-    renderGuide()
-
-    expect(await screen.findByRole('tablist')).toHaveClass(
-      'no-scrollbar',
-      'overflow-x-auto',
-      'overflow-y-hidden'
-    )
   })
 
   it('gives Magpie both addresses after the #, and no key', async () => {
@@ -84,10 +75,12 @@ describe('GuidePage', () => {
 
     const [page, values] = (link.getAttribute('href') ?? '').split('#')
     expect(page).toBe('https://usemagpie.ai/import')
-    expect(Object.fromEntries(new URLSearchParams(values))).toEqual({
+    const params = Object.fromEntries(new URLSearchParams(values))
+    expect(params).toMatchObject({
       name: expect.stringMatching(/.+/),
       chat: `${ORIGIN}/v1`,
       anthropic: ORIGIN,
     })
+    expect(params).not.toHaveProperty('key')
   })
 })

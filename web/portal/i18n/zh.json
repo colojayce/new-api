@@ -100,15 +100,15 @@
   "Choose a model": "选模型",
   "Pick a model for your agent on Magpie's Agents page, then start a new session in the agent.": "在 Magpie 的 Agent 页选好模型，再到 Agent 里新开一个会话。",
   "Connect with a URL": "用 URL 接入",
-  "Add a custom provider in your tool, choose a protocol, then fill in the Base URL, your API key and a model name.": "在工具里添加自定义供应商，选好协议，再填 Base URL、API 密钥和模型名称。",
-  "Most tools support it. Choose this one if you are not sure.": "大多数工具都支持，不确定时选它。",
-  "Codex uses this one.": "Codex 用这个协议。",
-  "Claude Code uses this one. The Base URL has no /v1 at the end.": "Claude Code 用这个协议。Base URL 末尾不带 /v1。",
   "Full address, if your tool asks for it": "完整地址（工具要求时填写）",
-  "Key header, for your own programs": "密钥请求头（自己写程序时用）",
   "Connect DeepSeek Harness (dsh)": "接入 DeepSeek Harness（dsh）",
   "We recommend connecting it with Magpie, as described above.": "推荐用上面的 Magpie 接入，更省事。",
   "To connect it directly, start dsh and open Settings → Models → Add model provider → Custom model API. Enter portal as the Provider ID, fill in the API address and your key, then fetch and add the models.": "想直接接入的话，启动 dsh，打开“设置 → 模型 → 添加模型提供商 → 自定义模型 API”，Provider ID 填 portal，再填 API 地址和密钥，获取并添加模型即可。",
   "Start command (needs Node.js 24 or later)": "启动命令（需要 Node.js 24 或更高版本）",
-  "API address (Base URL)": "API 地址"
+  "API address (Base URL)": "API 地址",
+  "We recommend managing your tools with Magpie, as described above.": "推荐使用上面的 Magpie 管理工具，不用逐个配置。",
+  "To connect a tool directly, use the Responses protocol for Codex, the Anthropic protocol for Claude Code, and the widely supported OpenAI Chat protocol for everything else. Fill in the Base URL, your API key and a model name.": "如果直接对接：Codex 使用 Responses 协议，Claude Code 使用 Anthropic 协议，其他工具使用通用的 OpenAI Chat 协议。在工具里填写对应的 Base URL、API 密钥和模型名称即可。",
+  "Codex": "Codex",
+  "Claude Code": "Claude Code",
+  "Other tools": "其他工具"
 }
