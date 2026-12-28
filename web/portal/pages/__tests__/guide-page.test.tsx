@@ -5,7 +5,8 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import i18n from 'i18next'
 
 import '~/i18n'
@@ -37,18 +38,21 @@ beforeEach(async () => {
 })
 
 describe('GuidePage', () => {
-  it('walks through installing Magpie, then importing the settings', async () => {
+  it('gives each protocol the base URL its clients expect', async () => {
+    const user = userEvent.setup()
     renderGuide()
 
-    const steps = await screen.findAllByRole('heading', { level: 3 })
-    expect(steps.map((step) => step.textContent)).toEqual([
-      'Install Magpie',
-      'Import the settings into Magpie',
-      'Choose a model for your agent',
-    ])
-    expect(
-      screen.getByRole('link', { name: 'Download Magpie' })
-    ).toHaveAttribute('href', 'https://usemagpie.ai/')
+    for (const [name, baseUrl, address] of [
+      ['OpenAI Chat', `${ORIGIN}/v1`, '/v1/chat/completions'],
+      ['OpenAI Responses', `${ORIGIN}/v1`, '/v1/responses'],
+      ['Anthropic', ORIGIN, '/v1/messages'],
+    ]) {
+      await user.click(await screen.findByRole('tab', { name }))
+
+      const panel = within(screen.getByRole('tabpanel'))
+      expect(await panel.findByText(baseUrl)).toBeVisible()
+      expect(panel.getByText(ORIGIN + address)).toBeVisible()
+    }
   })
 
   it('gives Magpie both addresses after the #, and no key', async () => {

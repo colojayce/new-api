@@ -2,11 +2,11 @@ import { useTranslation } from 'react-i18next'
 
 import { SectionPageLayout } from '@/components/layout'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { ClientEndpoints } from '~/components/client-endpoints'
 import { LinkButton } from '~/components/link-button'
 
 import { MagpieTutorial } from './magpie-tutorial'
 import { Troubleshooting } from './troubleshooting'
+import { UrlTutorial } from './url-tutorial'
 
 export function GuidePage() {
   const { t } = useTranslation()
@@ -23,18 +23,18 @@ export function GuidePage() {
         <div className='grid w-full grid-cols-1 gap-4'>
           <Card>
             <CardHeader>
-              <CardTitle>{t('Connection address')}</CardTitle>
-            </CardHeader>
-            <CardContent className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
-              <ClientEndpoints />
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
               <CardTitle>{t('Connect with Magpie')}</CardTitle>
             </CardHeader>
             <CardContent>
               <MagpieTutorial />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>{t('Connect with a URL')}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <UrlTutorial />
             </CardContent>
           </Card>
           <Card>
