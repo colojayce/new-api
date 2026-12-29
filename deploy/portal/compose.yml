@@ -73,6 +73,26 @@ services:
       retries: 12
       start_period: 60s
 
+  # Lets only invited people open an account. See invites/.
+  invites:
+    <<: *common
+    image: ${COMPOSE_PROJECT_NAME:-new-api-portal}-invites:local
+    build:
+      context: ./invites
+      args:
+        GO_PROXY: ${GO_PROXY:-https://proxy.golang.org,direct}
+    environment:
+      BACKEND_URL: http://new-api:3000
+      DATABASE_URL: postgresql://newapi:${POSTGRES_PASSWORD:?run ./deploy.sh first}@postgres:5432/newapi
+    depends_on:
+      # new-api creates the users table that the check is attached to.
+      new-api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
   postgres:
     <<: *common
     image: postgres:15-alpine

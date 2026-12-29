@@ -32,6 +32,7 @@ import { initializeFrontendCache } from '@/lib/frontend-cache'
 import { createAppQueryClient } from '@/lib/query-client'
 
 import { installOAuthStartMemory } from './lib/google-sign-in'
+import { installInviteCode } from './lib/invite-code'
 import { installLogPolicy } from './lib/log-policy'
 import { installStatusPolicy } from './lib/status-policy'
 import { routeTree } from './routeTree.gen'
@@ -42,6 +43,7 @@ initializeFrontendCache()
 installStatusPolicy()
 installLogPolicy()
 installOAuthStartMemory()
+installInviteCode()
 
 const queryClient = createAppQueryClient(() => undefined)
 

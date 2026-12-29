@@ -20,6 +20,7 @@ import { Route as authSignInRouteImport } from './routes/(auth)/sign-in'
 import { Route as authSignUpRouteImport } from './routes/(auth)/sign-up'
 import { Route as AboutIndexRouteImport } from './routes/about/index'
 import { Route as GuideIndexRouteImport } from './routes/guide/index'
+import { Route as InvitesIndexRouteImport } from './routes/invites/index'
 import { Route as OauthProviderRouteImport } from './routes/oauth/$provider'
 import { Route as PricingIndexRouteImport } from './routes/pricing/index'
 import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard/index'
@@ -81,6 +82,11 @@ const AboutIndexRoute = AboutIndexRouteImport.update({
 const GuideIndexRoute = GuideIndexRouteImport.update({
   id: '/guide/',
   path: '/guide/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InvitesIndexRoute = InvitesIndexRouteImport.update({
+  id: '/invites/',
+  path: '/invites/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OauthProviderRoute = OauthProviderRouteImport.update({
@@ -146,6 +152,7 @@ export interface FileRoutesByFullPath {
   '/oauth/$provider': typeof OauthProviderRoute
   '/about/': typeof AboutIndexRoute
   '/guide/': typeof GuideIndexRoute
+  '/invites/': typeof InvitesIndexRoute
   '/pricing/': typeof PricingIndexRoute
   '/dashboard/$section': typeof AuthenticatedDashboardSectionRoute
   '/usage-logs/$section': typeof AuthenticatedUsageLogsSectionRoute
@@ -166,6 +173,7 @@ export interface FileRoutesByTo {
   '/oauth/$provider': typeof OauthProviderRoute
   '/about': typeof AboutIndexRoute
   '/guide': typeof GuideIndexRoute
+  '/invites': typeof InvitesIndexRoute
   '/pricing': typeof PricingIndexRoute
   '/dashboard/$section': typeof AuthenticatedDashboardSectionRoute
   '/usage-logs/$section': typeof AuthenticatedUsageLogsSectionRoute
@@ -189,6 +197,7 @@ export interface FileRoutesById {
   '/oauth/$provider': typeof OauthProviderRoute
   '/about/': typeof AboutIndexRoute
   '/guide/': typeof GuideIndexRoute
+  '/invites/': typeof InvitesIndexRoute
   '/pricing/': typeof PricingIndexRoute
   '/_authenticated/dashboard/$section': typeof AuthenticatedDashboardSectionRoute
   '/_authenticated/usage-logs/$section': typeof AuthenticatedUsageLogsSectionRoute
@@ -211,6 +220,7 @@ export interface FileRouteTypes {
     | '/oauth/$provider'
     | '/about/'
     | '/guide/'
+    | '/invites/'
     | '/pricing/'
     | '/dashboard/$section'
     | '/usage-logs/$section'
@@ -231,6 +241,7 @@ export interface FileRouteTypes {
     | '/oauth/$provider'
     | '/about'
     | '/guide'
+    | '/invites'
     | '/pricing'
     | '/dashboard/$section'
     | '/usage-logs/$section'
@@ -253,6 +264,7 @@ export interface FileRouteTypes {
     | '/oauth/$provider'
     | '/about/'
     | '/guide/'
+    | '/invites/'
     | '/pricing/'
     | '/_authenticated/dashboard/$section'
     | '/_authenticated/usage-logs/$section'
@@ -272,6 +284,7 @@ export interface RootRouteChildren {
   OauthProviderRoute: typeof OauthProviderRoute
   AboutIndexRoute: typeof AboutIndexRoute
   GuideIndexRoute: typeof GuideIndexRoute
+  InvitesIndexRoute: typeof InvitesIndexRoute
   PricingIndexRoute: typeof PricingIndexRoute
 }
 
@@ -352,6 +365,13 @@ declare module '@tanstack/react-router' {
       path: '/guide'
       fullPath: '/guide/'
       preLoaderRoute: typeof GuideIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/invites/': {
+      id: '/invites/'
+      path: '/invites'
+      fullPath: '/invites/'
+      preLoaderRoute: typeof InvitesIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/oauth/$provider': {
@@ -470,6 +490,7 @@ const rootRouteChildren: RootRouteChildren = {
   OauthProviderRoute: OauthProviderRoute,
   AboutIndexRoute: AboutIndexRoute,
   GuideIndexRoute: GuideIndexRoute,
+  InvitesIndexRoute: InvitesIndexRoute,
   PricingIndexRoute: PricingIndexRoute,
 }
 export const routeTree = rootRouteImport

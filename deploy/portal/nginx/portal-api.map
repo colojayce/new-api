@@ -16,6 +16,7 @@
 # Creating an account. The backend refuses both while sign-up is closed.
 "~^GET /api/verification$" 1;
 "~^POST /api/user/register$" 1;
+"~^GET /api/portal/sign-up$" 1;
 "~^GET /api/verify/methods$" 1;
 "~^POST /api/verify$" 1;
 

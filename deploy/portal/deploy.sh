@@ -60,6 +60,7 @@ echo
 echo "启动完成。"
 echo "  门户（同事用）：http://<服务器地址>:${portal_port:-28680}"
 echo "  管理界面：      http://127.0.0.1:${admin_port:-28681}（默认只能在服务器本机打开）"
+echo "  邀请注册：      http://127.0.0.1:${admin_port:-28681}/invites（新建邀请码、添加允许注册的邮箱）"
 
 for port in ${host_ports//,/ }; do
   if docker compose exec -T host-ports socat -u OPEN:/dev/null "TCP4:127.0.0.1:$port" 2>/dev/null; then
@@ -124,7 +125,8 @@ if docker compose exec -T new-api wget -qO- http://127.0.0.1:3000/api/setup | gr
   exit 0
 fi
 
-if [ "$(sql "select value from options where key = 'RegisterEnabled'")" != false ] &&
+if [ "$(sql "select invite_only from portal.settings")" = f ] &&
+  [ "$(sql "select value from options where key = 'RegisterEnabled'")" != false ] &&
   [ "$(sql "select value from options where key = 'PasswordRegisterEnabled'")" != false ] &&
   [ "$(sql "select value from options where key = 'EmailVerificationEnabled'")" != true ]; then
   echo "提醒：现在任何人不验证邮箱就能注册。请在后台开启“电子邮件验证”，或关闭“密码注册”，见 README。"

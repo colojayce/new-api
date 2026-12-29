@@ -22,9 +22,13 @@ const OPEN = {
   email_verification: true,
 }
 
-function renderSignUp(status: Record<string, unknown>) {
+function renderSignUp(status: Record<string, unknown>, inviteOnly = false) {
+  const answers: Record<string, unknown> = {
+    '/api/status': status,
+    '/api/portal/sign-up': { invite_only: inviteOnly },
+  }
   const get = vi.spyOn(api, 'get').mockImplementation(async (url: string) => ({
-    data: { success: true, data: url === '/api/status' ? status : null },
+    data: { success: true, data: answers[url] ?? null },
   }))
   const root = createRootRoute()
   const signUp = createRoute({
@@ -97,6 +101,23 @@ describe('SignUpPage', () => {
       }),
       expect.anything()
     )
+  })
+
+  it('takes the code from the link when an invitation is needed', async () => {
+    window.location.hash = '#invite=ABC-DEF'
+    renderSignUp(OPEN, true)
+
+    expect(await screen.findByLabelText('Invitation code')).toHaveValue(
+      'ABC-DEF'
+    )
+    window.location.hash = ''
+  })
+
+  it('asks for no code when anyone can sign up', async () => {
+    renderSignUp(OPEN)
+
+    await screen.findByLabelText('Username')
+    expect(screen.queryByLabelText('Invitation code')).toBeNull()
   })
 
   it('offers no form while sign-up is closed', async () => {
