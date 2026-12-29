@@ -6,7 +6,6 @@ import {
   RouterProvider,
 } from '@tanstack/react-router'
 import { act, render, screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import i18n from 'i18next'
 
 import '~/i18n'
@@ -17,39 +16,12 @@ import { ROLE } from '@/lib/roles'
 import { useAuthStore } from '@/stores/auth-store'
 import { HomePage } from '~/pages/home-page'
 
-// The chart library does not load outside a browser; no chart is shown here.
-vi.mock('@visactor/react-vchart', () => ({ VChart: () => null }))
-
 const initialState = useAuthStore.getState()
 
-const PRICING = {
-  success: true,
-  data: Array.from({ length: 13 }, (_, index) => ({
-    id: index + 1,
-    model_name: `model-${String(index + 1).padStart(2, '0')}`,
-    quota_type: 0,
-    model_ratio: 1,
-    completion_ratio: 1,
-    model_price: 0,
-    enable_groups: ['standard'],
-    supported_endpoint_types: ['openai'],
-  })),
-  vendors: [],
-  group_ratio: { standard: 1 },
-  usable_group: { standard: 'Everyday use' },
-  supported_endpoint: {},
-  auto_groups: [],
-}
-
-function renderHome(
-  status: Record<string, unknown> = {},
-  pricing: Record<string, unknown> = PRICING
-) {
-  const get = vi.spyOn(api, 'get').mockImplementation(async (url: string) => ({
-    data: url.startsWith('/api/pricing')
-      ? pricing
-      : { success: true, data: url === '/api/status' ? status : {} },
-  }))
+function renderHome(status: Record<string, unknown> = {}) {
+  const get = vi
+    .spyOn(api, 'get')
+    .mockResolvedValue({ data: { success: true, data: status } })
   const router = createRouter({
     routeTree: createRootRoute({ component: HomePage }),
     history: createMemoryHistory(),
@@ -62,9 +34,6 @@ function renderHome(
   )
   return get
 }
-
-const askedForModels = (get: ReturnType<typeof renderHome>) =>
-  get.mock.calls.some(([url]) => url.startsWith('/api/pricing'))
 
 beforeEach(async () => {
   localStorage.clear()
@@ -103,59 +72,14 @@ describe('HomePage', () => {
     expect(screen.queryByRole('link', { name: 'Sign in' })).toBeNull()
   })
 
-  it('shows visitors the first models and the way to all of them', async () => {
-    renderHome()
+  it('leads to the model square from the top, without loading it here', async () => {
+    const get = renderHome()
 
-    const section = await screen.findByRole('region', { name: 'Model Square' })
+    const header = await screen.findByRole('navigation', { name: 'Site' })
     expect(
-      await within(section).findByRole('button', { name: 'model-01' })
-    ).toBeVisible()
-    expect(within(section).getAllByRole('heading', { level: 3 })).toHaveLength(
-      12
-    )
-    expect(
-      within(section).getByRole('link', { name: 'View all models' })
+      within(header).getByRole('link', { name: 'Model Square' })
     ).toHaveAttribute('href', '/pricing')
-  })
-
-  it('opens the details of a model in place', { timeout: 15_000 }, async () => {
-    const user = userEvent.setup()
-    renderHome()
-
-    await user.click(await screen.findByRole('button', { name: 'model-01' }))
-
-    // Loaded on the first click.
-    const details = await screen.findByRole('dialog', {}, { timeout: 10_000 })
-    expect(within(details).getByRole('note')).toHaveTextContent('Everyday use')
-  })
-
-  it.each([
-    ['needs an account', { enabled: true, requireAuth: true }],
-    ['is switched off', { enabled: false, requireAuth: false }],
-  ])('never asks for models when the square %s', async (_, pricing) => {
-    // A refused request would send the visitor to the sign-in page.
-    localStorage.setItem('status', JSON.stringify({}))
-    const get = renderHome({
-      system_name: 'Portal',
-      HeaderNavModules: JSON.stringify({ pricing }),
-    })
-
-    await screen.findByRole('link', { name: 'Sign in' })
-    await vi.waitFor(() =>
-      expect(get.mock.calls.some(([url]) => url === '/api/status')).toBe(true)
-    )
-    await act(async () => {})
-    expect(screen.queryByRole('region', { name: 'Model Square' })).toBeNull()
-    expect(askedForModels(get)).toBe(false)
-  })
-
-  it('leaves the section out when no group is open to everyone', async () => {
-    const get = renderHome({}, { ...PRICING, data: [], usable_group: {} })
-
-    await vi.waitFor(() => expect(askedForModels(get)).toBe(true))
-    await vi.waitFor(() =>
-      expect(screen.queryByRole('region', { name: 'Model Square' })).toBeNull()
-    )
+    expect(get.mock.calls.map(([url]) => url)).not.toContain('/api/pricing')
   })
 
   it.each([
@@ -165,9 +89,12 @@ describe('HomePage', () => {
   ])(
     'offers an account when sign-up is %s and passwords are %s: %s',
     async (register_enabled, password_register_enabled, offered) => {
-      renderHome({ register_enabled, password_register_enabled })
+      const get = renderHome({ register_enabled, password_register_enabled })
 
-      await screen.findByRole('region', { name: 'Model Square' })
+      await screen.findByRole('link', { name: 'Sign in' })
+      await act(async () => {
+        await get.mock.results[0]?.value
+      })
       const link = screen.queryByRole('link', { name: 'Create account' })
       expect(link !== null).toBe(offered)
     }

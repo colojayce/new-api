@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import {
   EmptyState,
   LoadingSkeleton,
+  ModelDetailsDrawer,
   PricingSidebar,
   PricingTable,
   PricingToolbar,
@@ -19,8 +20,8 @@ import {
 } from '@/features/pricing/constants'
 import { useFilters } from '@/features/pricing/hooks/use-filters'
 import { usePricingData } from '@/features/pricing/hooks/use-pricing-data'
+import { getAvailableGroups } from '@/features/pricing/lib/model-helpers'
 import { GroupNotice } from '~/components/group-notice'
-import { ModelDetails } from '~/components/model-details'
 import { ModelTile } from '~/components/model-tile'
 
 const PAGE_SIZE = 30
@@ -47,6 +48,15 @@ export function ModelsPage() {
       ),
     [pricing.usableGroup, pricing.models, filters.groupFilter]
   )
+  // The chosen group, or the only one the model is in. With several to pick
+  // from and none chosen, no single description is about this model.
+  let detailsGroup: string | undefined
+  if (filters.groupFilter !== FILTER_ALL) {
+    detailsGroup = filters.groupFilter
+  } else if (selectedModel) {
+    const available = getAvailableGroups(selectedModel, pricing.usableGroup)
+    if (available.length === 1) detailsGroup = available[0]
+  }
   const filterProps = {
     quotaTypeFilter: filters.quotaTypeFilter,
     endpointTypeFilter: filters.endpointTypeFilter,
@@ -171,13 +181,33 @@ export function ModelsPage() {
       <SectionPageLayout.Content>
         {content}
         {selectedModel && (
-          <ModelDetails
+          <ModelDetailsDrawer
+            open
+            onOpenChange={(open) => {
+              if (!open) setSelectedName(null)
+            }}
             model={selectedModel}
-            pricing={pricing}
+            groupRatio={pricing.groupRatio}
+            usableGroup={pricing.usableGroup}
+            endpointMap={
+              pricing.endpointMap as Record<
+                string,
+                { path?: string; method?: string }
+              >
+            }
+            autoGroups={pricing.autoGroups}
+            priceRate={pricing.priceRate}
+            usdExchangeRate={pricing.usdExchangeRate}
             tokenUnit={filters.tokenUnit}
             showRechargePrice={filters.showRechargePrice}
-            selectedGroup={filters.groupFilter}
-            onClose={() => setSelectedName(null)}
+            notice={
+              detailsGroup && (
+                <GroupNotice
+                  group={detailsGroup}
+                  descriptions={pricing.usableGroup}
+                />
+              )
+            }
           />
         )}
       </SectionPageLayout.Content>
