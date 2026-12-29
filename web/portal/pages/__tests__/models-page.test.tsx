@@ -32,10 +32,24 @@ const PRICING = {
       enable_groups: ['cached'],
       supported_endpoint_types: ['openai'],
     },
+    {
+      id: 2,
+      model_name: 'shared-model',
+      quota_type: 0,
+      model_ratio: 1,
+      completion_ratio: 1,
+      model_price: 0,
+      enable_groups: ['cached', 'welfare'],
+      supported_endpoint_types: ['openai'],
+    },
   ],
   vendors: [],
-  group_ratio: { cached: 1 },
-  usable_group: { cached: 'Cheaper when cached', default: 'User group' },
+  group_ratio: { cached: 1, welfare: 1 },
+  usable_group: {
+    cached: 'Cheaper when cached',
+    welfare: 'Free for new users',
+    default: 'User group',
+  },
   supported_endpoint: {},
   auto_groups: [],
 }
@@ -130,7 +144,32 @@ describe('ModelsPage group notice', () => {
     expect(screen.queryByRole('note')).toBeNull()
   })
 
-  it('shows it once in the details, whichever tab is open', async () => {
+  it('shows only the chosen group in the details of a model in several', async () => {
+    const user = userEvent.setup()
+    renderModels('/pricing?group=welfare')
+
+    await user.click(
+      await screen.findByRole('button', { name: 'shared-model' })
+    )
+
+    const note = within(await screen.findByRole('dialog')).getByRole('note')
+    expect(note).toHaveTextContent('Free for new users')
+    expect(note).not.toHaveTextContent('Cheaper when cached')
+  })
+
+  it('shows none in those details while all groups are listed', async () => {
+    const user = userEvent.setup()
+    renderModels()
+
+    await user.click(
+      await screen.findByRole('button', { name: 'shared-model' })
+    )
+
+    const details = await screen.findByRole('dialog')
+    expect(within(details).queryByRole('note')).toBeNull()
+  })
+
+  it('shows the only group of a model once, whichever tab is open', async () => {
     const user = userEvent.setup()
     renderModels()
 

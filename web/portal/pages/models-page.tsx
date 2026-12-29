@@ -48,6 +48,15 @@ export function ModelsPage() {
       ),
     [pricing.usableGroup, pricing.models, filters.groupFilter]
   )
+  // The chosen group, or the only one the model is in. With several to pick
+  // from and none chosen, no single description is about this model.
+  let detailsGroup: string | undefined
+  if (filters.groupFilter !== FILTER_ALL) {
+    detailsGroup = filters.groupFilter
+  } else if (selectedModel) {
+    const available = getAvailableGroups(selectedModel, pricing.usableGroup)
+    if (available.length === 1) detailsGroup = available[0]
+  }
   const filterProps = {
     quotaTypeFilter: filters.quotaTypeFilter,
     endpointTypeFilter: filters.endpointTypeFilter,
@@ -147,7 +156,7 @@ export function ModelsPage() {
         </div>
         {filters.groupFilter !== FILTER_ALL && (
           <GroupNotice
-            groups={[filters.groupFilter]}
+            group={filters.groupFilter}
             descriptions={pricing.usableGroup}
           />
         )}
@@ -192,10 +201,12 @@ export function ModelsPage() {
             tokenUnit={filters.tokenUnit}
             showRechargePrice={filters.showRechargePrice}
             notice={
-              <GroupNotice
-                groups={getAvailableGroups(selectedModel, pricing.usableGroup)}
-                descriptions={pricing.usableGroup}
-              />
+              detailsGroup && (
+                <GroupNotice
+                  group={detailsGroup}
+                  descriptions={pricing.usableGroup}
+                />
+              )
             }
           />
         )}
