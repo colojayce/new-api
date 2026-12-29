@@ -6,12 +6,12 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router'
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import i18n from 'i18next'
 
 import '~/i18n'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { UsageLogsProvider } from '@/features/usage-logs/components/usage-logs-provider'
 import { usageLogSchema } from '@/features/usage-logs/data/schema'
@@ -23,6 +23,12 @@ import { CallLogTable } from '~/pages/usage-logs/call-log-table'
 
 const NOON = Math.floor(new Date(2026, 4, 20, 12).getTime() / 1000)
 const DAY = 86_400
+const USER = {
+  id: 1,
+  username: 'u',
+  role: ROLE.SUPER_ADMIN,
+  group: 'default',
+}
 const base = { user_id: 1, content: '', token_id: 3, group: 'team' }
 const LOGS = [
   {
@@ -99,10 +105,12 @@ beforeEach(async () => {
   useAuthStore.setState((state) => ({
     auth: {
       ...state.auth,
-      user: { id: 1, username: 'u', role: ROLE.SUPER_ADMIN, group: 'default' },
+      user: USER,
     },
   }))
 })
+
+afterEach(() => vi.restoreAllMocks())
 
 describe('CallLogTable', () => {
   it('asks only for the signed-in person, even for an administrator', async () => {
@@ -131,15 +139,63 @@ describe('CallLogTable', () => {
     expect(screen.getByText('Balance raised by $10')).toBeVisible()
   })
 
+  it('puts the group beside the model, except your own', async () => {
+    useAuthStore.setState((state) => ({
+      auth: { ...state.auth, user: { ...USER, group: 'team' } },
+    }))
+    renderTable()
+    await screen.findByText('chat-large')
+    expect(screen.queryByText('team')).toBeNull()
+
+    act(() =>
+      useAuthStore.setState((state) => ({
+        auth: {
+          ...state.auth,
+          user: USER,
+        },
+      }))
+    )
+
+    expect(within(rowOf('chat-large')).getByText('team')).toBeVisible()
+    expect(within(rowOf('chat-small')).getByText('team')).toBeVisible()
+  })
+
+  it.each([
+    ['its own column on wide screens', true],
+    ['the call on narrow ones', false],
+  ])('shows the key once, in %s', async (_place, wide) => {
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query) =>
+        ({
+          matches: wide,
+          media: query,
+          addEventListener: () => undefined,
+          removeEventListener: () => undefined,
+        }) as unknown as MediaQueryList
+    )
+    renderTable()
+    await screen.findByText('chat-large')
+
+    expect(within(rowOf('chat-large')).getAllByText('laptop')).toHaveLength(1)
+    expect(
+      screen.queryAllByRole('columnheader', { name: 'API Key' })
+    ).toHaveLength(wide ? 1 : 0)
+  })
+
   it('masks the key and group when sensitive values are hidden', async () => {
     const user = userEvent.setup()
     renderTable()
-    expect(await screen.findByText('laptop · team')).toBeVisible()
+    await screen.findByText('chat-large')
+    expect(within(rowOf('chat-large')).getByText('laptop')).toBeVisible()
+    expect(within(rowOf('chat-large')).getByText('team')).toBeVisible()
 
     await user.click(screen.getByRole('button', { name: 'Hide' }))
 
     expect(screen.queryByText(/laptop/)).toBeNull()
     expect(screen.queryByText(/team/)).toBeNull()
+    expect(
+      document.querySelector('[title*="team"], [title*="laptop"]')
+    ).toBeNull()
   })
 
   it('opens the details with a click on the row', async () => {

@@ -840,7 +840,7 @@ button.bg-primary[aria-pressed='true'],
 }
 
 .portal-log-list .portal-log-row {
-  height: 3.75rem;
+  height: 3rem;
   cursor: pointer;
 }
 

@@ -10,12 +10,16 @@ import { useMediaQuery } from '@/hooks'
 import { toIntlLocale } from '@/i18n/languages'
 import { formatNumber } from '@/lib/format'
 
-import { CallSummary, LogTime, OpenDetails } from './call-cells'
+import { CallKey, CallSummary, LogTime, OpenDetails } from './call-cells'
 
-/** Header and cell classes. The call takes the space the numbers leave. */
+/**
+ * Header and cell classes. On wide screens the columns share the room, so the
+ * numbers do not end up far from the call they belong to.
+ */
 export const CALL_COLUMN_CLASSES: Record<string, string> = {
   created_at: 'w-px pl-5 pr-6',
-  model_name: 'w-full max-w-0',
+  model_name: 'w-full max-w-0 xl:w-[47%] 2xl:w-[42%]',
+  token_name: 'w-[9%] max-w-0 pl-6 2xl:w-[16%]',
   prompt_tokens: 'w-px pl-6 text-right',
   use_time: 'w-px pl-6 text-right',
   quota: 'w-px pl-6 text-right',
@@ -25,8 +29,9 @@ export const CALL_COLUMN_CLASSES: Record<string, string> = {
 export function useCallColumns(): ColumnDef<UsageLog>[] {
   const { t, i18n } = useTranslation()
   const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
-  // Beside the sidebar, a narrower window has no room for it.
+  // Beside the sidebar, a narrower window has no room for every column.
   const showDuration = useMediaQuery('(min-width: 1024px)')
+  const showKey = useMediaQuery('(min-width: 1280px)')
 
   return useMemo(() => {
     const columns: ColumnDef<UsageLog>[] = [
@@ -40,7 +45,14 @@ export function useCallColumns(): ColumnDef<UsageLog>[] {
         accessorKey: 'model_name',
         header: t('Model'),
         enableHiding: false,
-        cell: ({ row }) => <CallSummary log={row.original} />,
+        cell: ({ row }) => (
+          <CallSummary log={row.original} stacked={!showKey} />
+        ),
+      },
+      {
+        accessorKey: 'token_name',
+        header: t('API Key'),
+        cell: ({ row }) => <CallKey log={row.original} />,
       },
       {
         accessorKey: 'prompt_tokens',
@@ -87,10 +99,11 @@ export function useCallColumns(): ColumnDef<UsageLog>[] {
         cell: () => <OpenDetails />,
       },
     ]
-    return columns.filter(
-      (column) =>
-        showDuration ||
-        !('accessorKey' in column && column.accessorKey === 'use_time')
-    )
-  }, [locale, showDuration, t])
+    return columns.filter((column) => {
+      const id = 'accessorKey' in column ? column.accessorKey : column.id
+      if (id === 'use_time') return showDuration
+      if (id === 'token_name') return showKey
+      return true
+    })
+  }, [locale, showDuration, showKey, t])
 }
