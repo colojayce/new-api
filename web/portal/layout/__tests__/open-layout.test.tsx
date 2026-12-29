@@ -60,13 +60,11 @@ describe('OpenLayout', () => {
     renderGuide()
 
     const pages = await screen.findByRole('navigation', { name: 'Site' })
-    expect(within(pages).getByRole('link', { name: 'Docs' })).toHaveAttribute(
-      'aria-current',
-      'page'
-    )
     expect(
-      within(pages).getByRole('link', { name: 'Model Square' })
-    ).not.toHaveAttribute('aria-current')
+      within(pages)
+        .getAllByRole('link', { current: 'page' })
+        .map((link) => link.textContent)
+    ).toEqual(['Docs'])
     expect(screen.getByRole('link', { name: 'Sign in' })).toBeVisible()
   })
 

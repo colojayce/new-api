@@ -11,6 +11,7 @@ import { GUIDE_PATH } from './navigation'
 import { PortalBrand } from './portal-brand'
 
 const SITE_PAGES = [
+  { to: '/', titleKey: 'Home' },
   { to: '/pricing', titleKey: 'Model Square' },
   { to: GUIDE_PATH, titleKey: 'Docs' },
 ]
@@ -46,7 +47,12 @@ export function SiteHeader(props: SiteHeaderProps) {
         className='portal-site-nav justify-self-center max-md:order-last max-md:col-span-2'
       >
         {SITE_PAGES.map((page) => (
-          <Link key={page.to} to={page.to}>
+          <Link
+            key={page.to}
+            to={page.to}
+            // Every address starts with the home page's.
+            activeOptions={{ exact: page.to === '/', includeSearch: false }}
+          >
             {t(page.titleKey)}
           </Link>
         ))}

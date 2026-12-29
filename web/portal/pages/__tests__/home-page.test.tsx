@@ -81,9 +81,13 @@ describe('HomePage', () => {
         .getAllByRole('link')
         .map((link) => [link.textContent, link.getAttribute('href')])
     ).toEqual([
+      ['Home', '/'],
       ['Model Square', '/pricing'],
       ['Docs', '/guide'],
     ])
+    expect(
+      within(header).getByRole('link', { current: 'page' })
+    ).toHaveTextContent('Home')
     expect(get.mock.calls.map(([url]) => url)).not.toContain('/api/pricing')
   })
 
