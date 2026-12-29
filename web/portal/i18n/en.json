@@ -110,5 +110,6 @@
   "To connect a tool directly, use the Responses protocol for Codex, the Anthropic protocol for Claude Code, and the widely supported OpenAI Chat protocol for everything else. Fill in the Base URL, your API key and a model name.": "To connect a tool directly, use the Responses protocol for Codex, the Anthropic protocol for Claude Code, and the widely supported OpenAI Chat protocol for everything else. Fill in the Base URL, your API key and a model name.",
   "Codex": "Codex",
   "Claude Code": "Claude Code",
-  "Other tools": "Other tools"
+  "Other tools": "Other tools",
+  "Limits": "Limits"
 }

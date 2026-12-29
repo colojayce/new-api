@@ -294,10 +294,10 @@ it('keeps a long amount within its column while showing the full amount in detai
   ).toHaveLength(2)
 })
 
-function KeysPage() {
+function KeysPage(props: { compact?: boolean }) {
   return (
     <ApiKeysProvider>
-      <ApiKeysTable />
+      <ApiKeysTable compact={props.compact} />
       <Toaster />
     </ApiKeysProvider>
   )
@@ -306,7 +306,8 @@ function KeysPage() {
 async function renderKeysPage(
   status = 1,
   overrides: Partial<ApiKey> = {},
-  systemStatus: Record<string, unknown> = {}
+  systemStatus: Record<string, unknown> = {},
+  compact = false
 ) {
   let currentKey = { ...key, status, ...overrides }
   vi.mocked(api.get).mockImplementation(async (url) => {
@@ -335,7 +336,7 @@ async function renderKeysPage(
   const keysRoute = createRoute({
     getParentRoute: () => auth,
     path: 'keys/',
-    component: KeysPage,
+    component: () => <KeysPage compact={compact} />,
   })
   const router = createRouter({
     routeTree: root.addChildren([auth.addChildren([keysRoute])]),
@@ -370,6 +371,29 @@ it('combines creation and last use while keeping expiry, models and IP restricti
   })
   expect(quotaHeader).not.toHaveClass('pr-8')
   expect(quotaTrigger.closest('td')).not.toHaveClass('pr-8')
+})
+
+it('shortens the key and joins model and IP limits in the compact layout', async () => {
+  const { post } = await renderKeysPage(1, {}, {}, true)
+
+  expect(screen.getByText('sk-…1234')).toBeInTheDocument()
+  expect(screen.queryByText('sk-demo********1234')).not.toBeInTheDocument()
+  for (const name of ['Models', 'IP Restriction']) {
+    expect(screen.queryByRole('columnheader', { name })).toBeNull()
+  }
+  expect(screen.getByRole('columnheader', { name: 'Limits' })).toBeVisible()
+  expect(screen.getAllByText('Unlimited')).toHaveLength(1)
+
+  const cell = screen.getByText('sk-…1234').closest('td') as HTMLElement
+  await userEvent.click(within(cell).getAllByRole('button')[1])
+  await waitFor(() => expect(post).toHaveBeenCalledWith('/api/token/7/key'))
+})
+
+it('names only the limits a key has in the compact layout', async () => {
+  await renderKeysPage(1, { allow_ips: '10.0.0.1\n10.0.0.2' }, {}, true)
+
+  expect(screen.getByText('2 IP(s)')).toBeInTheDocument()
+  expect(screen.queryByText('Unlimited')).not.toBeInTheDocument()
 })
 
 it('restores dates hidden by the old default and preserves unrelated column preferences', async () => {

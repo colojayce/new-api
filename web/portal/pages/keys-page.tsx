@@ -28,7 +28,7 @@ export function KeysPage() {
           <KeysActions />
         </SectionPageLayout.Actions>
         <SectionPageLayout.Content>
-          <ApiKeysTable />
+          <ApiKeysTable compact />
         </SectionPageLayout.Content>
       </SectionPageLayout>
       <ApiKeysDialogs />

@@ -21,6 +21,7 @@ import type { ColumnDef } from '@tanstack/react-table'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { TruncatedCell } from '@/components/data-table'
 import { StatusBadge } from '@/components/status-badge'
 import { Checkbox } from '@/components/ui/checkbox'
 import { useMediaQuery } from '@/hooks'
@@ -40,6 +41,7 @@ import {
 } from './api-key-timestamp-cell'
 import {
   ApiKeyCell,
+  CombinedLimitsCell,
   IpRestrictionsCell,
   ModelLimitsCell,
 } from './api-keys-cells'
@@ -67,7 +69,69 @@ function useGroupRatios(): Record<string, number | string> {
   return data ?? EMPTY_GROUP_RATIOS
 }
 
-export function useApiKeysColumns(now: number): ColumnDef<ApiKey>[] {
+/**
+ * Narrower versions of the regular columns, to fit a laptop screen beside the
+ * sidebar. Model and IP limits share one. Amounts and times keep a minimum
+ * width, so that long names give way first.
+ */
+function toCompactColumns(
+  columns: ColumnDef<ApiKey>[],
+  now: number,
+  limitsHeader: string
+): ColumnDef<ApiKey>[] {
+  const changes: Record<string, Partial<ColumnDef<ApiKey>>> = {
+    name: {
+      size: 130,
+      cell: ({ row }) => (
+        <TruncatedCell className='max-w-28 font-medium 2xl:max-w-44'>
+          {row.original.name}
+        </TruncatedCell>
+      ),
+    },
+    status: { size: 80 },
+    key: {
+      size: 116,
+      cell: ({ row }) => <ApiKeyCell apiKey={row.original} compact />,
+    },
+    quota: {
+      size: 130,
+      minSize: 130,
+      cell: ({ row }) => (
+        <div className='min-w-28'>
+          <ApiKeyQuotaCell apiKey={row.original} now={now} />
+        </div>
+      ),
+    },
+    group: { size: 180 },
+    model_limits: {
+      id: 'limits',
+      header: limitsHeader,
+      size: 90,
+      cell: ({ row }) => <CombinedLimitsCell apiKey={row.original} />,
+    },
+    activity_time: {
+      size: 145,
+      cell: ({ row }) => (
+        <div className='min-w-31'>
+          <ApiKeyActivityCell apiKey={row.original} now={now} />
+        </div>
+      ),
+    },
+    expired_time: { size: 85 },
+  }
+
+  return columns
+    .filter((column) => column.id !== 'allow_ips')
+    .map((column) => {
+      const id = column.id ?? ('accessorKey' in column && column.accessorKey)
+      return { ...column, ...changes[String(id)] } as ColumnDef<ApiKey>
+    })
+}
+
+export function useApiKeysColumns(
+  now: number,
+  compact = false
+): ColumnDef<ApiKey>[] {
   const { t, i18n } = useTranslation()
   useSystemConfigStore((state) => state.config.currency)
   const { meta: currency } = getCurrencyDisplay()
@@ -76,7 +140,7 @@ export function useApiKeysColumns(now: number): ColumnDef<ApiKey>[] {
   const shouldReduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
   const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
   const justNowLabel = t('Just now')
-  return useMemo<ColumnDef<ApiKey>[]>(
+  const columns = useMemo<ColumnDef<ApiKey>[]>(
     () => [
       {
         id: 'select',
@@ -234,5 +298,10 @@ export function useApiKeysColumns(now: number): ColumnDef<ApiKey>[] {
       },
     ],
     [t, quotaUnit, now, groupRatios, shouldReduceMotion, locale, justNowLabel]
+  )
+
+  return useMemo(
+    () => (compact ? toCompactColumns(columns, now, t('Limits')) : columns),
+    [columns, compact, now, t]
   )
 }

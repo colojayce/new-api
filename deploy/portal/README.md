@@ -232,6 +232,7 @@ PORTAL_API_URL=https://api.example.com
 - `deploy/portal/`：新增部署文件。
 - `web/src/features/pricing/components/` 里的 `pricing-sidebar.tsx` 和 `pricing-toolbar.tsx`：增加 `hideEmptyOptions` 选项，默认关闭，只有门户使用。
 - `web/src/features/pricing/components/model-details.tsx`：增加可选的 `notice` 位置，只有门户用它显示分组说明。
+- `web/src/features/keys/components/` 里的 `api-keys-table.tsx`、`api-keys-columns.tsx` 和 `api-keys-cells.tsx`：增加 `compact` 选项，让表格更窄，默认关闭，只有门户使用。
 - 原项目的后端没有修改。管理界面和后端都使用官方镜像 `calciumion/new-api`，不包含上面的修改。
 
 部署和再修改时要遵守：

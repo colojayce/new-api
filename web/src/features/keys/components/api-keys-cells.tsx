@@ -40,7 +40,14 @@ import { copyToClipboard } from '@/lib/copy-to-clipboard'
 import type { ApiKey } from '../types'
 import { useApiKeys } from './api-keys-provider'
 
-export function ApiKeyCell({ apiKey }: { apiKey: ApiKey }) {
+export function ApiKeyCell({
+  apiKey,
+  compact = false,
+}: {
+  apiKey: ApiKey
+  /** Only the end of the key, enough to tell keys apart. */
+  compact?: boolean
+}) {
   const { t } = useTranslation()
   const {
     resolveRealKey,
@@ -88,7 +95,9 @@ export function ApiKeyCell({ apiKey }: { apiKey: ApiKey }) {
     <div className='flex max-w-full min-w-0 items-center'>
       <Popover open={popoverOpen} onOpenChange={handlePopoverOpen}>
         <PopoverTrigger render={<MaskedValueTrigger />}>
-          <span className='truncate'>{maskedKey}</span>
+          <span className='truncate'>
+            {compact ? `sk-…${apiKey.key.slice(-4)}` : maskedKey}
+          </span>
         </PopoverTrigger>
         <PopoverContent
           className='w-auto max-w-[min(90vw,28rem)]'
@@ -140,11 +149,21 @@ type ApiKeyRestrictionProps = {
   detailsTrigger?: 'hover' | 'click'
 }
 
+function getAllowedModels(apiKey: ApiKey): string[] {
+  if (!apiKey.model_limits_enabled) return []
+  return (apiKey.model_limits || '').split(',').filter(Boolean)
+}
+
+function getAllowedIps(apiKey: ApiKey): string[] {
+  return (apiKey.allow_ips || '')
+    .split('\n')
+    .map((ip) => ip.trim())
+    .filter(Boolean)
+}
+
 export function ModelLimitsCell(props: ApiKeyRestrictionProps) {
   const { t } = useTranslation()
-  const models = props.apiKey.model_limits_enabled
-    ? (props.apiKey.model_limits || '').split(',').filter(Boolean)
-    : []
+  const models = getAllowedModels(props.apiKey)
 
   return (
     <ApiKeyRestrictionCell
@@ -159,10 +178,7 @@ export function ModelLimitsCell(props: ApiKeyRestrictionProps) {
 
 export function IpRestrictionsCell(props: ApiKeyRestrictionProps) {
   const { t } = useTranslation()
-  const ips = (props.apiKey.allow_ips || '')
-    .split('\n')
-    .map((ip) => ip.trim())
-    .filter(Boolean)
+  const ips = getAllowedIps(props.apiKey)
 
   return (
     <ApiKeyRestrictionCell
@@ -172,6 +188,20 @@ export function IpRestrictionsCell(props: ApiKeyRestrictionProps) {
       emptyLabel={t('No restriction')}
       detailsTrigger={props.detailsTrigger}
     />
+  )
+}
+
+/** Model and IP limits in one cell, naming only those that are set. */
+export function CombinedLimitsCell(props: { apiKey: ApiKey }) {
+  const hasIps = getAllowedIps(props.apiKey).length > 0
+  // Without any limit this one says "Unlimited" for both.
+  const showModels = getAllowedModels(props.apiKey).length > 0 || !hasIps
+
+  return (
+    <div className='flex flex-col items-start gap-0.5'>
+      {showModels && <ModelLimitsCell apiKey={props.apiKey} />}
+      {hasIps && <IpRestrictionsCell apiKey={props.apiKey} />}
+    </div>
   )
 }
 
