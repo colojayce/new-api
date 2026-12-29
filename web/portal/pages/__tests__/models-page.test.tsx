@@ -107,29 +107,27 @@ describe('ModelsPage filters', () => {
 })
 
 describe('ModelsPage group notice', () => {
-  it('shows every described group above the models, not in the filters', async () => {
+  it('shows a description only while its group is chosen', async () => {
+    const user = userEvent.setup()
     renderModels()
-
-    const notice = await screen.findByRole('note', { name: 'About the groups' })
-    expect(within(notice).getByText('cached')).toBeVisible()
-    expect(within(notice).getByText('Cheaper when cached')).toBeVisible()
-    expect(
-      within(screen.getByRole('complementary')).queryByText(
-        'Cheaper when cached'
-      )
-    ).toBeNull()
-  })
-
-  it('shows only the chosen group, and nothing when it has no description', async () => {
-    renderModels('/pricing?group=default')
 
     const panel = await screen.findByRole('complementary')
     expect(screen.queryByRole('note')).toBeNull()
 
-    await userEvent.click(within(panel).getByRole('button', { name: /cached/ }))
-    expect(await screen.findByRole('note')).toHaveTextContent(
-      'Cheaper when cached'
-    )
+    await user.click(within(panel).getByRole('button', { name: /cached/ }))
+    expect(
+      await screen.findByRole('note', { name: 'About the groups' })
+    ).toHaveTextContent('Cheaper when cached')
+
+    await user.click(within(panel).getByRole('button', { name: 'All Groups' }))
+    await vi.waitFor(() => expect(screen.queryByRole('note')).toBeNull())
+  })
+
+  it('shows nothing for a chosen group without a description', async () => {
+    renderModels('/pricing?group=default')
+
+    await screen.findByRole('complementary')
+    expect(screen.queryByRole('note')).toBeNull()
   })
 
   it('shows it once in the details, whichever tab is open', async () => {

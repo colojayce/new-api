@@ -145,12 +145,12 @@ export function ModelsPage() {
             activeFilterCount={filters.activeFilterCount}
           />
         </div>
-        <GroupNotice
-          groups={
-            filters.groupFilter === FILTER_ALL ? groups : [filters.groupFilter]
-          }
-          descriptions={pricing.usableGroup}
-        />
+        {filters.groupFilter !== FILTER_ALL && (
+          <GroupNotice
+            groups={[filters.groupFilter]}
+            descriptions={pricing.usableGroup}
+          />
+        )}
         {list}
       </div>
     </div>
