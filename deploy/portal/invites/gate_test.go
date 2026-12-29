@@ -41,7 +41,7 @@ func newFixture(t *testing.T) *fixture {
 	t.Cleanup(db.Close)
 	_, err = db.Exec(ctx, `drop schema if exists portal cascade;
 		drop table if exists users, options;
-		create table users (id bigserial primary key, email text, role int);
+		create table users (id bigserial primary key, email text, password text not null, role int);
 		create table options (key text primary key, value text);
 		insert into options values ('EmailVerificationEnabled', 'true')`)
 	require.NoError(t, err)
@@ -82,14 +82,8 @@ func (f *fixture) newAPI(w http.ResponseWriter, r *http.Request) {
 			refuse(w, http.StatusOK, "Verification code is incorrect or has expired")
 			return
 		}
-		if err := f.open(form["email"], 1); err != nil {
+		if err := f.open(form["email"], "hash", 1); err != nil {
 			refuse(w, http.StatusOK, "failed")
-			return
-		}
-		answer(w, http.StatusOK, map[string]any{"success": true})
-	case "/api/oauth/google":
-		if f.open(r.URL.Query().Get("code"), 1) != nil {
-			answer(w, http.StatusInternalServerError, map[string]any{"success": false, "code": "AUTH_INTERNAL_ERROR"})
 			return
 		}
 		answer(w, http.StatusOK, map[string]any{"success": true})
@@ -104,8 +98,8 @@ func (f *fixture) newAPI(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (f *fixture) open(email string, role int) error {
-	_, err := f.store.db.Exec(context.Background(), "insert into users (email, role) values ($1, $2)", email, role)
+func (f *fixture) open(email, password string, role int) error {
+	_, err := f.store.db.Exec(context.Background(), "insert into users (email, password, role) values ($1, $2, $3)", email, password, role)
 	return err
 }
 
@@ -214,16 +208,12 @@ func TestAnswersDoNotTellWhoIsInvited(t *testing.T) {
 	assert.Equal(t, []string{"ann@example.com"}, f.mailed, "and only the invited get an email")
 }
 
-func TestGoogleNeedsAnInvitedAddress(t *testing.T) {
+// new-api stores an empty password for an account made by signing in with Google.
+func TestOnlyAccountsWithAPasswordNeedAnInvitation(t *testing.T) {
 	f := newFixture(t)
-	f.invite(`{"email":"ann@gmail.com"}`)
 
-	_, invited := f.call("GET", "/api/oauth/google?code=ann@gmail.com", "", "")
-	status, stranger := f.call("GET", "/api/oauth/google?code=eve@gmail.com", "", "")
-
-	assert.Equal(t, true, invited["success"])
-	assert.Equal(t, http.StatusOK, status)
-	assert.Equal(t, msgGoogle, stranger["message"])
+	assert.NoError(t, f.open("eve@gmail.com", "", 1))
+	assert.ErrorContains(t, f.open("bob@gmail.com", "hash", 1), "PORTAL_INVITE_REQUIRED")
 	assert.Equal(t, 1, f.accounts())
 }
 
@@ -257,8 +247,8 @@ func TestInviteOnlyCanBeSwitchedOff(t *testing.T) {
 func TestAdministratorsStillOpenAccounts(t *testing.T) {
 	f := newFixture(t)
 
-	assert.NoError(t, f.open("", 1), "made in the admin interface, without an address")
-	assert.NoError(t, f.open("root@example.com", 100))
+	assert.NoError(t, f.open("", "hash", 1), "made in the admin interface, without an address")
+	assert.NoError(t, f.open("root@example.com", "hash", 100))
 }
 
 func TestOnlySignedInAdministratorsManageInvitations(t *testing.T) {

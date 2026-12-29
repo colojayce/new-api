@@ -16,6 +16,7 @@ export function SignUpPage() {
   const { status } = useStatus()
   const signUpOpen = useSignUpOpen()
   const inviteOnly = useInviteOnly()
+  const provider = status?.custom_oauth_providers?.[0]
   const [code, setCode] = useState(() => readInviteCode(window.location.hash))
 
   useEffect(() => {
@@ -24,7 +25,12 @@ export function SignUpPage() {
   }, [code])
 
   let description = t('Choose a username and a password.')
-  if (inviteOnly) {
+  if (inviteOnly && provider) {
+    description = t(
+      'Signing up with a password needs an invitation. Continuing with {{name}} does not.',
+      { name: provider.name }
+    )
+  } else if (inviteOnly) {
     description = t(
       'You need an invitation to sign up. We will email a code to confirm the address is yours.'
     )

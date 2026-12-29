@@ -113,6 +113,25 @@ describe('SignUpPage', () => {
     window.location.hash = ''
   })
 
+  it('says that Google needs no invitation when it is offered', async () => {
+    renderSignUp(
+      {
+        ...OPEN,
+        custom_oauth_providers: [
+          { id: 1, name: 'Google', slug: 'google', client_id: 'x' },
+        ],
+      },
+      true
+    )
+
+    expect(
+      await screen.findByText(/Continuing with Google does not/)
+    ).toBeVisible()
+    expect(
+      screen.getByRole('button', { name: 'Continue with Google' })
+    ).toBeEnabled()
+  })
+
   it('asks for no code when anyone can sign up', async () => {
     renderSignUp(OPEN)
 

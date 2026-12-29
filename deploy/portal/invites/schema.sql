@@ -29,17 +29,19 @@ create table if not exists portal.claims (
   expires_at timestamptz not null
 );
 
--- The last word on every new account, however it is made: signing in with
--- Google creates one too. It counts a use in the same transaction, so a code
--- cannot be spent twice and a failed sign-up spends nothing.
+-- The last word on new accounts with a password. It counts a use in the same
+-- transaction, so a code cannot be spent twice and a failed sign-up spends
+-- nothing.
 create or replace function portal.check_new_user() returns trigger
 language plpgsql as $$
 declare
   address text := lower(trim(coalesce(new.email, '')));
   claimed bigint;
 begin
-  -- Accounts made by an administrator have no address and always pass.
-  if new.role <> 1 or address = '' or not (select invite_only from portal.settings) then
+  -- Accounts made by an administrator have no address. Those made by signing in
+  -- with Google have no password: Google's own access policy decides on them.
+  if new.role <> 1 or address = '' or new.password = ''
+    or not (select invite_only from portal.settings) then
     return new;
   end if;
 

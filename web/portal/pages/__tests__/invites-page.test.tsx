@@ -107,7 +107,7 @@ describe('InvitesPage', () => {
     renderInvites({ email_verified: false })
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Nobody can sign up yet'
+      'Nobody can sign up with a password yet'
     )
   })
 })

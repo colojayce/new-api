@@ -73,7 +73,7 @@ services:
       retries: 12
       start_period: 60s
 
-  # Lets only invited people open an account. See invites/.
+  # Lets only invited people sign up with a password. See invites/.
   invites:
     <<: *common
     image: ${COMPOSE_PROJECT_NAME:-new-api-portal}-invites:local

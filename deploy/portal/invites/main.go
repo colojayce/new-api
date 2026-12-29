@@ -1,6 +1,6 @@
 // Command invites stands between nginx and new-api where accounts are opened.
-// It lets only invited people sign up, and gives administrators the interface
-// to invite them. new-api itself is unchanged.
+// It lets only invited people sign up with a password, and gives administrators
+// the interface to invite them. new-api itself is unchanged.
 package main
 
 import (

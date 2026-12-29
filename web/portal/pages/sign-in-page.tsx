@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next'
 import { UserAuthForm } from '@/features/auth/sign-in/components/user-auth-form'
 import { useStatus } from '@/hooks/use-status'
 import { AuthShell } from '~/layout/auth-shell'
-import { useInviteOnly } from '~/lib/use-invite-only'
 import { useSignUpOpen } from '~/lib/use-sign-up-open'
 
 export function SignInPage() {
@@ -13,14 +12,9 @@ export function SignInPage() {
   const { status } = useStatus()
   const signUpOpen = useSignUpOpen()
   const provider = status?.custom_oauth_providers?.[0]
-  const inviteOnly = useInviteOnly()
   let description = t('Accounts are created by your administrator.')
   if (signUpOpen) {
     description = t('Sign in to manage your keys and see your usage.')
-  } else if (inviteOnly && status?.register_enabled) {
-    description = t(
-      'New here? You need an invitation. Your email address may already have one.'
-    )
   } else if (provider && status?.register_enabled) {
     description = t(
       'New here? Continue with {{name}} and your account is created for you.',

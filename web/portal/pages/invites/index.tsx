@@ -51,7 +51,7 @@ export function InvitesPage() {
             <TriangleAlert aria-hidden='true' />
             <AlertDescription>
               {t(
-                'Nobody can sign up yet: switch on email verification under System Settings → Authentication → Basic Authentication.'
+                'Nobody can sign up with a password yet: switch on email verification under System Settings → Authentication → Basic Authentication.'
               )}
             </AlertDescription>
           </Alert>
@@ -60,7 +60,7 @@ export function InvitesPage() {
           <CardContent className='flex items-center justify-between gap-6'>
             <div className='grid gap-1'>
               <Label htmlFor='invite-only'>
-                {t('Only invited people can sign up')}
+                {t('Signing up with a password needs an invitation')}
               </Label>
               <p
                 id='invite-only-hint'
@@ -68,7 +68,7 @@ export function InvitesPage() {
               >
                 {data.invite_only
                   ? t(
-                      'This also covers signing in with Google for the first time. Existing accounts are not affected.'
+                      'Signing up with Google needs none. Existing accounts are not affected.'
                     )
                   : t('Anyone can sign up now.')}
               </p>

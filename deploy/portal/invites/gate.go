@@ -24,7 +24,6 @@ const (
 	msgInvalidEmail  = "Please enter a valid email address"
 	msgInvalid       = "Invalid parameters"
 	msgNeedsVerified = "Sign-up is not ready yet. The administrator has to switch on email verification."
-	msgGoogle        = "Signing in did not work. If you are new here, your email address has to be invited first."
 	msgUnavailable   = "Please try again later."
 	msgExists        = "This address is already on the list."
 )
@@ -33,14 +32,11 @@ type gate struct {
 	store   *store
 	backend *url.URL
 	proxy   *httputil.ReverseProxy
-	// Signing in with Google, where a refused new account needs explaining.
-	google *httputil.ReverseProxy
 }
 
 func newGate(s *store, backend *url.URL) http.Handler {
 	g := &gate{store: s, backend: backend}
 	g.proxy = &httputil.ReverseProxy{Rewrite: g.rewrite}
-	g.google = &httputil.ReverseProxy{Rewrite: g.rewrite, ModifyResponse: g.explainRefusal}
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
@@ -50,7 +46,6 @@ func newGate(s *store, backend *url.URL) http.Handler {
 	})
 	mux.HandleFunc("GET /api/verification", g.sendCode)
 	mux.HandleFunc("POST /api/user/register", g.register)
-	mux.Handle("GET /api/oauth/google", g.google)
 	mux.HandleFunc("GET /api/portal/sign-up", g.signUpRules)
 	mux.HandleFunc("GET /api/portal/admin/invites", g.admin(g.listInvites))
 	mux.HandleFunc("POST /api/portal/admin/invites", g.admin(g.addInvite))
@@ -169,41 +164,16 @@ func (g *gate) sendCode(w http.ResponseWriter, r *http.Request) {
 }
 
 func hideMissingAddress(response *http.Response) error {
-	return replaceAnswer(response, func(body map[string]any) map[string]any {
-		if body["code"] != "EMAIL_ADDRESS_REJECTED" {
-			return nil
-		}
-		return map[string]any{"success": true, "message": ""}
-	})
-}
-
-// explainRefusal: new-api reports the database's refusal of an uninvited
-// account only as a general failure.
-func (g *gate) explainRefusal(response *http.Response) error {
-	return replaceAnswer(response, func(body map[string]any) map[string]any {
-		if body["success"] != false || body["code"] != "AUTH_INTERNAL_ERROR" {
-			return nil
-		}
-		return refusal(msgGoogle)
-	})
-}
-
-// replaceAnswer swaps a small JSON answer when replace returns another one.
-func replaceAnswer(response *http.Response, replace func(map[string]any) map[string]any) error {
 	raw, err := io.ReadAll(io.LimitReader(response.Body, 1<<20))
 	if err != nil {
 		return err
 	}
 	response.Body.Close()
 	var body map[string]any
-	if json.Unmarshal(raw, &body) == nil {
-		if other := replace(body); other != nil {
-			if raw, err = json.Marshal(other); err != nil {
-				return err
-			}
-			response.StatusCode = http.StatusOK
-			response.Status = ""
-		}
+	if json.Unmarshal(raw, &body) == nil && body["code"] == "EMAIL_ADDRESS_REJECTED" {
+		raw = []byte(`{"message":"","success":true}`)
+		response.StatusCode = http.StatusOK
+		response.Status = ""
 	}
 	response.Body = io.NopCloser(bytes.NewReader(raw))
 	response.ContentLength = int64(len(raw))
