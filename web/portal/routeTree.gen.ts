@@ -19,11 +19,11 @@ import { Route as authOtpRouteImport } from './routes/(auth)/otp'
 import { Route as authSignInRouteImport } from './routes/(auth)/sign-in'
 import { Route as authSignUpRouteImport } from './routes/(auth)/sign-up'
 import { Route as AboutIndexRouteImport } from './routes/about/index'
+import { Route as GuideIndexRouteImport } from './routes/guide/index'
 import { Route as OauthProviderRouteImport } from './routes/oauth/$provider'
 import { Route as PricingIndexRouteImport } from './routes/pricing/index'
 import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard/index'
 import { Route as AuthenticatedDashboardSectionRouteImport } from './routes/_authenticated/dashboard/$section'
-import { Route as AuthenticatedGuideIndexRouteImport } from './routes/_authenticated/guide/index'
 import { Route as AuthenticatedKeysIndexRouteImport } from './routes/_authenticated/keys/index'
 import { Route as AuthenticatedPlaygroundIndexRouteImport } from './routes/_authenticated/playground/index'
 import { Route as AuthenticatedSecurityIndexRouteImport } from './routes/_authenticated/security/index'
@@ -78,6 +78,11 @@ const AboutIndexRoute = AboutIndexRouteImport.update({
   path: '/about/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GuideIndexRoute = GuideIndexRouteImport.update({
+  id: '/guide/',
+  path: '/guide/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OauthProviderRoute = OauthProviderRouteImport.update({
   id: '/oauth/$provider',
   path: '/oauth/$provider',
@@ -100,11 +105,6 @@ const AuthenticatedDashboardSectionRoute =
     path: '/dashboard/$section',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedGuideIndexRoute = AuthenticatedGuideIndexRouteImport.update({
-  id: '/guide/',
-  path: '/guide/',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
 const AuthenticatedKeysIndexRoute = AuthenticatedKeysIndexRouteImport.update({
   id: '/keys/',
   path: '/keys/',
@@ -145,11 +145,11 @@ export interface FileRoutesByFullPath {
   '/sign-up': typeof authSignUpRoute
   '/oauth/$provider': typeof OauthProviderRoute
   '/about/': typeof AboutIndexRoute
+  '/guide/': typeof GuideIndexRoute
   '/pricing/': typeof PricingIndexRoute
   '/dashboard/$section': typeof AuthenticatedDashboardSectionRoute
   '/usage-logs/$section': typeof AuthenticatedUsageLogsSectionRoute
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
-  '/guide/': typeof AuthenticatedGuideIndexRoute
   '/keys/': typeof AuthenticatedKeysIndexRoute
   '/playground/': typeof AuthenticatedPlaygroundIndexRoute
   '/security/': typeof AuthenticatedSecurityIndexRoute
@@ -165,11 +165,11 @@ export interface FileRoutesByTo {
   '/sign-up': typeof authSignUpRoute
   '/oauth/$provider': typeof OauthProviderRoute
   '/about': typeof AboutIndexRoute
+  '/guide': typeof GuideIndexRoute
   '/pricing': typeof PricingIndexRoute
   '/dashboard/$section': typeof AuthenticatedDashboardSectionRoute
   '/usage-logs/$section': typeof AuthenticatedUsageLogsSectionRoute
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
-  '/guide': typeof AuthenticatedGuideIndexRoute
   '/keys': typeof AuthenticatedKeysIndexRoute
   '/playground': typeof AuthenticatedPlaygroundIndexRoute
   '/security': typeof AuthenticatedSecurityIndexRoute
@@ -188,11 +188,11 @@ export interface FileRoutesById {
   '/(auth)/sign-up': typeof authSignUpRoute
   '/oauth/$provider': typeof OauthProviderRoute
   '/about/': typeof AboutIndexRoute
+  '/guide/': typeof GuideIndexRoute
   '/pricing/': typeof PricingIndexRoute
   '/_authenticated/dashboard/$section': typeof AuthenticatedDashboardSectionRoute
   '/_authenticated/usage-logs/$section': typeof AuthenticatedUsageLogsSectionRoute
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
-  '/_authenticated/guide/': typeof AuthenticatedGuideIndexRoute
   '/_authenticated/keys/': typeof AuthenticatedKeysIndexRoute
   '/_authenticated/playground/': typeof AuthenticatedPlaygroundIndexRoute
   '/_authenticated/security/': typeof AuthenticatedSecurityIndexRoute
@@ -210,11 +210,11 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/oauth/$provider'
     | '/about/'
+    | '/guide/'
     | '/pricing/'
     | '/dashboard/$section'
     | '/usage-logs/$section'
     | '/dashboard/'
-    | '/guide/'
     | '/keys/'
     | '/playground/'
     | '/security/'
@@ -230,11 +230,11 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/oauth/$provider'
     | '/about'
+    | '/guide'
     | '/pricing'
     | '/dashboard/$section'
     | '/usage-logs/$section'
     | '/dashboard'
-    | '/guide'
     | '/keys'
     | '/playground'
     | '/security'
@@ -252,11 +252,11 @@ export interface FileRouteTypes {
     | '/(auth)/sign-up'
     | '/oauth/$provider'
     | '/about/'
+    | '/guide/'
     | '/pricing/'
     | '/_authenticated/dashboard/$section'
     | '/_authenticated/usage-logs/$section'
     | '/_authenticated/dashboard/'
-    | '/_authenticated/guide/'
     | '/_authenticated/keys/'
     | '/_authenticated/playground/'
     | '/_authenticated/security/'
@@ -271,6 +271,7 @@ export interface RootRouteChildren {
   UserAgreementRoute: typeof UserAgreementRoute
   OauthProviderRoute: typeof OauthProviderRoute
   AboutIndexRoute: typeof AboutIndexRoute
+  GuideIndexRoute: typeof GuideIndexRoute
   PricingIndexRoute: typeof PricingIndexRoute
 }
 
@@ -346,6 +347,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AboutIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/guide/': {
+      id: '/guide/'
+      path: '/guide'
+      fullPath: '/guide/'
+      preLoaderRoute: typeof GuideIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/oauth/$provider': {
       id: '/oauth/$provider'
       path: '/oauth/$provider'
@@ -372,13 +380,6 @@ declare module '@tanstack/react-router' {
       path: '/dashboard/$section'
       fullPath: '/dashboard/$section'
       preLoaderRoute: typeof AuthenticatedDashboardSectionRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/guide/': {
-      id: '/_authenticated/guide/'
-      path: '/guide'
-      fullPath: '/guide/'
-      preLoaderRoute: typeof AuthenticatedGuideIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/keys/': {
@@ -441,7 +442,6 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedDashboardSectionRoute: typeof AuthenticatedDashboardSectionRoute
   AuthenticatedUsageLogsSectionRoute: typeof AuthenticatedUsageLogsSectionRoute
   AuthenticatedDashboardIndexRoute: typeof AuthenticatedDashboardIndexRoute
-  AuthenticatedGuideIndexRoute: typeof AuthenticatedGuideIndexRoute
   AuthenticatedKeysIndexRoute: typeof AuthenticatedKeysIndexRoute
   AuthenticatedPlaygroundIndexRoute: typeof AuthenticatedPlaygroundIndexRoute
   AuthenticatedSecurityIndexRoute: typeof AuthenticatedSecurityIndexRoute
@@ -452,7 +452,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedDashboardSectionRoute: AuthenticatedDashboardSectionRoute,
   AuthenticatedUsageLogsSectionRoute: AuthenticatedUsageLogsSectionRoute,
   AuthenticatedDashboardIndexRoute: AuthenticatedDashboardIndexRoute,
-  AuthenticatedGuideIndexRoute: AuthenticatedGuideIndexRoute,
   AuthenticatedKeysIndexRoute: AuthenticatedKeysIndexRoute,
   AuthenticatedPlaygroundIndexRoute: AuthenticatedPlaygroundIndexRoute,
   AuthenticatedSecurityIndexRoute: AuthenticatedSecurityIndexRoute,
@@ -470,6 +469,7 @@ const rootRouteChildren: RootRouteChildren = {
   UserAgreementRoute: UserAgreementRoute,
   OauthProviderRoute: OauthProviderRoute,
   AboutIndexRoute: AboutIndexRoute,
+  GuideIndexRoute: GuideIndexRoute,
   PricingIndexRoute: PricingIndexRoute,
 }
 export const routeTree = rootRouteImport

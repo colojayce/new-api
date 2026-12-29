@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 
 type LinkButtonProps = {
   to: string
-  variant?: 'default' | 'outline' | 'ghost'
+  variant?: 'default' | 'outline'
   className?: string
   children: ReactNode
 }

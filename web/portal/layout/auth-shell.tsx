@@ -1,6 +1,9 @@
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 
+import { LanguageSwitcher } from '@/components/language-switcher'
+import { PORTAL_LANGUAGES } from '~/i18n/portal-languages'
+
 import { PortalBrand } from './portal-brand'
 import { PortalFooter } from './portal-footer'
 
@@ -15,9 +18,12 @@ export function AuthShell(props: AuthShellProps) {
     <div className='portal-auth flex min-h-svh flex-col px-4'>
       <main className='mx-auto flex w-full max-w-[27.5rem] flex-1 flex-col justify-center py-12'>
         <section className='portal-pane p-6 sm:p-10'>
-          <Link to='/' className='mb-8 inline-flex rounded-lg'>
-            <PortalBrand />
-          </Link>
+          <div className='mb-8 flex items-center justify-between gap-3'>
+            <Link to='/' className='inline-flex min-w-0 rounded-lg'>
+              <PortalBrand />
+            </Link>
+            <LanguageSwitcher languages={PORTAL_LANGUAGES} />
+          </div>
           <h1 className='text-[1.75rem] leading-tight font-semibold'>
             {props.title}
           </h1>

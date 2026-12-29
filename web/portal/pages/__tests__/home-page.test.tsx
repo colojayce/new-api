@@ -72,13 +72,18 @@ describe('HomePage', () => {
     expect(screen.queryByRole('link', { name: 'Sign in' })).toBeNull()
   })
 
-  it('leads to the model square from the top, without loading it here', async () => {
+  it('leads to the models and the docs from the top, without loading them', async () => {
     const get = renderHome()
 
     const header = await screen.findByRole('navigation', { name: 'Site' })
     expect(
-      within(header).getByRole('link', { name: 'Model Square' })
-    ).toHaveAttribute('href', '/pricing')
+      within(header)
+        .getAllByRole('link')
+        .map((link) => [link.textContent, link.getAttribute('href')])
+    ).toEqual([
+      ['Model Square', '/pricing'],
+      ['Docs', '/guide'],
+    ])
     expect(get.mock.calls.map(([url]) => url)).not.toContain('/api/pricing')
   })
 

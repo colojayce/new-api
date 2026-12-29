@@ -107,7 +107,7 @@ new-api 在容器里运行，它的 `127.0.0.1` 是容器自己，不是服务�
 
 ## 模型广场
 
-主页顶部的“模型广场”不登录就能打开，和登录后的“模型”页是同一页。访客看到的是勾选了**用户可选**的分组：模型、价格、分组名和说明，以及最近的速度和成功率。没勾选的分组不会出现；一个都没勾选时，访客看到的列表是空的。
+主页顶部的“模型广场”和“文档”（接入说明）不登录就能打开。模型广场和登录后的“模型”页是同一页。访客看到的是勾选了**用户可选**的分组：模型、价格、分组名和说明，以及最近的速度和成功率。没勾选的分组不会出现；一个都没勾选时，访客看到的列表是空的。
 
 想改回登录后才能看，在**系统设置 → 站点与品牌 → 顶部导航**里开启**要求登录才能查看模型**。
 
@@ -252,6 +252,7 @@ PORTAL_API_URL=https://api.example.com
 - `web/src/features/pricing/components/` 里的 `pricing-sidebar.tsx` 和 `pricing-toolbar.tsx`：增加 `hideEmptyOptions` 选项，默认关闭，只有门户使用。
 - `web/src/features/pricing/components/model-details.tsx`：增加可选的 `notice` 位置，只有门户用它显示分组说明。
 - `web/src/features/keys/components/` 里的 `api-keys-table.tsx`、`api-keys-columns.tsx` 和 `api-keys-cells.tsx`：增加 `compact` 选项，让表格更窄，默认关闭，只有门户使用。
+- `web/src/components/language-switcher.tsx`：增加可选的 `languages`，限制可选语言，默认仍是全部，只有门户使用。
 - 原项目的后端没有修改。管理界面和后端都使用官方镜像 `calciumion/new-api`，不包含上面的修改。
 
 部署和再修改时要遵守：

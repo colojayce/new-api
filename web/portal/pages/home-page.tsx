@@ -15,8 +15,8 @@ import { Endpoint } from '~/components/endpoint'
 import { EntryMap } from '~/components/entry-map'
 import { LinkButton } from '~/components/link-button'
 import { GUIDE_PATH } from '~/layout/navigation'
-import { PortalBrand } from '~/layout/portal-brand'
 import { PortalFooter } from '~/layout/portal-footer'
+import { SiteHeader } from '~/layout/site-header'
 import { useServerAddress } from '~/lib/use-server-address'
 import { useSignUpOpen } from '~/lib/use-sign-up-open'
 
@@ -58,7 +58,7 @@ const ENTRIES = [
   },
 ]
 
-/** Open to visitors, so the API address waits for sign-in. */
+/** Open to visitors, who find the API address in the docs. */
 export function HomePage() {
   const { t } = useTranslation()
   const signedIn = useAuthStore((state) => Boolean(state.auth.user))
@@ -67,15 +67,7 @@ export function HomePage() {
 
   return (
     <div className='portal-app mx-auto flex min-h-svh w-full max-w-6xl flex-col px-4 sm:px-8'>
-      <header className='flex h-18 shrink-0 items-center justify-between gap-3'>
-        <PortalBrand />
-        <nav aria-label={t('Site')}>
-          <LinkButton to='/pricing' variant='ghost' className='h-10 px-4'>
-            <Boxes />
-            {t('Model Square')}
-          </LinkButton>
-        </nav>
-      </header>
+      <SiteHeader withoutAccount />
       <main className='flex flex-1 flex-col justify-center py-8'>
         <div className='grid items-center gap-12 lg:grid-cols-2'>
           <div>

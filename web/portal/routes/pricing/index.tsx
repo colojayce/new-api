@@ -22,8 +22,7 @@ import z from 'zod'
 import { resolveAuthentication } from '@/lib/auth-session'
 import { getModuleAccessForGuard } from '@/lib/nav-modules'
 import { useAuthStore } from '@/stores/auth-store'
-import { PortalLayout } from '~/layout/portal-layout'
-import { VisitorLayout } from '~/layout/visitor-layout'
+import { OpenLayout } from '~/layout/open-layout'
 import { ModelsPage } from '~/pages/models-page'
 
 const pricingSearchSchema = z.object({
@@ -57,13 +56,9 @@ export const Route = createFileRoute('/pricing/')({
       })
     }
   },
-  component: function PricingRoute() {
-    const signedIn = useAuthStore((state) => Boolean(state.auth.user))
-    const Layout = signedIn ? PortalLayout : VisitorLayout
-    return (
-      <Layout>
-        <ModelsPage />
-      </Layout>
-    )
-  },
+  component: () => (
+    <OpenLayout>
+      <ModelsPage />
+    </OpenLayout>
+  ),
 })

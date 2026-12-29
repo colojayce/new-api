@@ -2,7 +2,9 @@ import { Link, useLocation } from '@tanstack/react-router'
 import { House } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { LanguageSwitcher } from '@/components/language-switcher'
 import { SidebarTrigger } from '@/components/ui/sidebar'
+import { PORTAL_LANGUAGES } from '~/i18n/portal-languages'
 
 import { Announcements } from './announcements'
 import { PORTAL_NAV_GROUPS } from './navigation'
@@ -54,7 +56,10 @@ export function Topbar() {
           </ol>
         </nav>
       </div>
-      <Announcements />
+      <div className='flex items-center gap-1'>
+        <LanguageSwitcher languages={PORTAL_LANGUAGES} />
+        <Announcements />
+      </div>
     </header>
   )
 }

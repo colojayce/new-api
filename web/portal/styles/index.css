@@ -223,6 +223,43 @@ a.portal-node:is(:hover, :focus-visible) {
   opacity: 0.55;
 }
 
+/* The pages open to all, in one pill at the top of the site. */
+.portal-site-nav {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border: 1px solid rgb(255 255 255 / 14%);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 3%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 8%);
+}
+
+.portal-site-nav a {
+  padding: 0.4375rem 1.25rem;
+  border-radius: 999px;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    color 150ms,
+    background-color 150ms;
+}
+
+.portal-site-nav a:hover {
+  color: var(--foreground);
+}
+
+.portal-site-nav a[aria-current='page'] {
+  background: rgb(255 255 255 / 12%);
+  color: var(--foreground);
+}
+
+.portal-site-nav a:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
 /* Something cut into the panel: addresses, bar tracks. */
 .portal-well {
   background: #0c0c0f;
