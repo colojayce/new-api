@@ -111,5 +111,9 @@
   "Codex": "Codex",
   "Claude Code": "Claude Code",
   "Other tools": "其他工具",
-  "Limits": "限制"
+  "Limits": "限制",
+  "View all models": "查看全部模型",
+  "Sign in to manage your keys and see your usage.": "登录后管理密钥、查看用量。",
+  "We will email you a code to confirm the address is yours.": "我们会发一封带验证码的邮件，确认邮箱是你的。",
+  "Choose a username and a password.": "设置用户名和密码。"
 }

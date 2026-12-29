@@ -78,4 +78,15 @@ describe('SignInPage', () => {
       screen.getByText('Accounts are created by your administrator.')
     ).toBeVisible()
   })
+
+  it('leads to the sign-up page when passwords can be used for it', async () => {
+    renderSignIn({ register_enabled: true, password_register_enabled: true })
+
+    expect(
+      await screen.findByRole('link', { name: 'Create account' })
+    ).toHaveAttribute('href', '/sign-up')
+    expect(
+      screen.queryByText('Accounts are created by your administrator.')
+    ).toBeNull()
+  })
 })

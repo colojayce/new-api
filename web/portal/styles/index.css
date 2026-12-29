@@ -254,21 +254,32 @@ a.portal-node:is(:hover, :focus-visible) {
 /* One column for every page: heading, content and pagination share its edges.
    The gutter grows with the page, and past 80rem the column stays centered. */
 @media (min-width: 640px) {
-  .portal-app [data-slot='sidebar-inset'] {
+  .portal-app :is([data-slot='sidebar-inset'], .portal-visitor) {
     --portal-gutter: clamp(1.5rem, 1rem + 2.7cqi, 3rem);
   }
 
-  .portal-app [data-slot='sidebar-inset'] .shrink-0.sm\:px-4,
-  .portal-app [data-slot='sidebar-inset'] .min-h-0.sm\:px-4 {
+  .portal-app
+    :is([data-slot='sidebar-inset'], .portal-visitor)
+    .shrink-0.sm\:px-4,
+  .portal-app
+    :is([data-slot='sidebar-inset'], .portal-visitor)
+    .min-h-0.sm\:px-4 {
     padding-inline: max(var(--portal-gutter), calc((100% - 80rem) / 2));
   }
 
-  .portal-app [data-slot='sidebar-inset'] .shrink-0.sm\:px-4.sm\:pt-5 {
+  .portal-app
+    :is([data-slot='sidebar-inset'], .portal-visitor)
+    .shrink-0.sm\:px-4.sm\:pt-5 {
     padding-block: 1.75rem 1rem;
   }
 
   .portal-app .portal-topbar {
     padding-inline: var(--portal-gutter);
+  }
+
+  /* Without a sidebar the bar spans the window, so it follows the column. */
+  .portal-app .portal-visitor .portal-topbar {
+    padding-inline: max(var(--portal-gutter), calc((100% - 80rem) / 2));
   }
 
   .portal-playground .max-w-4xl:has(> div > form) {

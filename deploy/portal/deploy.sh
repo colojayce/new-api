@@ -108,8 +108,8 @@ SQL
 fi
 
 if docker compose exec -T new-api wget -qO- http://127.0.0.1:3000/api/setup | grep -q '"status":false'; then
-  # Start closed: no self-registration (switched on later, it is for Google
-  # accounts only), and an account only sees the models of its own group.
+  # Start closed: no self-registration, and an account only sees the models of
+  # its own group.
   # Existing values are never changed; new-api reads these within a minute.
   sql "insert into options (key, value) values
     ('RegisterEnabled', 'false'),
@@ -125,8 +125,9 @@ if docker compose exec -T new-api wget -qO- http://127.0.0.1:3000/api/setup | gr
 fi
 
 if [ "$(sql "select value from options where key = 'RegisterEnabled'")" != false ] &&
-  [ "$(sql "select value from options where key = 'PasswordRegisterEnabled'")" != false ]; then
-  echo "提醒：后台仍允许用密码注册（门户只放行 Google 注册，建议在后台关闭“密码注册”）。"
+  [ "$(sql "select value from options where key = 'PasswordRegisterEnabled'")" != false ] &&
+  [ "$(sql "select value from options where key = 'EmailVerificationEnabled'")" != true ]; then
+  echo "提醒：现在任何人不验证邮箱就能注册。请在后台开启“电子邮件验证”，或关闭“密码注册”，见 README。"
 fi
 case "$(sql "select value from options where key = 'UserUsableGroups'")" in
   '{}') ;;

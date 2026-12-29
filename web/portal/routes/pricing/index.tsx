@@ -20,8 +20,10 @@ import { createFileRoute, redirect } from '@tanstack/react-router'
 import z from 'zod'
 
 import { resolveAuthentication } from '@/lib/auth-session'
+import { getModuleAccessForGuard } from '@/lib/nav-modules'
 import { useAuthStore } from '@/stores/auth-store'
 import { PortalLayout } from '~/layout/portal-layout'
+import { VisitorLayout } from '~/layout/visitor-layout'
 import { ModelsPage } from '~/pages/models-page'
 
 const pricingSearchSchema = z.object({
@@ -38,22 +40,30 @@ const pricingSearchSchema = z.object({
 })
 
 // Kept outside `_authenticated`: the reused filter hook reads this exact route
-// id. The portal therefore checks the session here and always requires sign-in.
+// id. Visitors may read it unless the admin setting for the model square says
+// otherwise; the backend enforces the same setting.
 export const Route = createFileRoute('/pricing/')({
   validateSearch: pricingSearchSchema,
-  beforeLoad: async ({ location }) => {
+  beforeLoad: async ({ context, location }) => {
     await resolveAuthentication()
     const { auth } = useAuthStore.getState()
-    if (!auth.user || !auth.accessToken) {
+    if (auth.user && auth.accessToken) return
+
+    const access = await getModuleAccessForGuard(context.queryClient, 'pricing')
+    if (!access.enabled || access.requireAuth) {
       throw redirect({
         to: '/sign-in',
         search: { redirect: location.href },
       })
     }
   },
-  component: () => (
-    <PortalLayout>
-      <ModelsPage />
-    </PortalLayout>
-  ),
+  component: function PricingRoute() {
+    const signedIn = useAuthStore((state) => Boolean(state.auth.user))
+    const Layout = signedIn ? PortalLayout : VisitorLayout
+    return (
+      <Layout>
+        <ModelsPage />
+      </Layout>
+    )
+  },
 })
