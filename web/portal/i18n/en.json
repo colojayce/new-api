@@ -155,10 +155,11 @@
   "Create": "Create",
   "Add": "Add",
   "Could not be added: {{list}}": "Could not be added: {{list}}",
-  "Copy the invitation now": "Copy the invitation now",
-  "For security, the code is shown only this once.": "For security, the code is shown only this once.",
   "Invitation link": "Invitation link",
   "{{count}} added": "{{count}} added",
   "Done": "Done",
-  "Signing up with a password needs an invitation. Continuing with {{name}} does not.": "Signing up with a password needs an invitation. Continuing with {{name}} does not."
+  "Signing up with a password needs an invitation. Continuing with {{name}} does not.": "Signing up with a password needs an invitation. Continuing with {{name}} does not.",
+  "Invitation created": "Invitation created",
+  "You can also copy it from the list later.": "You can also copy it from the list later.",
+  "Copy link": "Copy link"
 }

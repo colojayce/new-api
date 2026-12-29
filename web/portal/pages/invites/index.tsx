@@ -85,7 +85,7 @@ export function InvitesPage() {
         <Card>
           <CardContent>
             {data.invites.length > 0 ? (
-              <InviteTable invites={data.invites} />
+              <InviteTable invites={data.invites} portalUrl={data.portal_url} />
             ) : (
               <EmptyState
                 icon={Ticket}

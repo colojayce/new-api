@@ -83,6 +83,7 @@ services:
         GO_PROXY: ${GO_PROXY:-https://proxy.golang.org,direct}
     environment:
       BACKEND_URL: http://new-api:3000
+      CRYPTO_SECRET: ${CRYPTO_SECRET:?run ./deploy.sh first}
       DATABASE_URL: postgresql://newapi:${POSTGRES_PASSWORD:?run ./deploy.sh first}@postgres:5432/newapi
     depends_on:
       # new-api creates the users table that the check is attached to.

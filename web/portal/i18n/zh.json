@@ -155,10 +155,11 @@
   "Create": "创建",
   "Add": "添加",
   "Could not be added: {{list}}": "没有添加成功：{{list}}",
-  "Copy the invitation now": "现在就复制邀请",
-  "For security, the code is shown only this once.": "为了安全，邀请码只显示这一次。",
   "Invitation link": "邀请链接",
   "{{count}} added": "已添加 {{count}} 个",
   "Done": "完成",
-  "Signing up with a password needs an invitation. Continuing with {{name}} does not.": "用账号密码注册需要邀请，用 {{name}} 注册不需要。"
+  "Signing up with a password needs an invitation. Continuing with {{name}} does not.": "用账号密码注册需要邀请，用 {{name}} 注册不需要。",
+  "Invitation created": "邀请码已创建",
+  "You can also copy it from the list later.": "以后也可以在列表里复制。",
+  "Copy link": "复制链接"
 }

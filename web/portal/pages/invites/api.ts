@@ -5,6 +5,8 @@ export type Invite = {
   id: number
   /** A whole address or `@example.com`; null for a code. */
   email: string | null
+  /** Empty for an address, and for a code too old to be shown again. */
+  code: string
   note: string
   max_uses: number | null
   uses: number
@@ -27,6 +29,11 @@ export type NewInvite = {
 }
 
 type Reply<T> = { success: boolean; message?: string; data?: T }
+
+/** After the `#`, the code never reaches a server log. */
+export function inviteLink(portalUrl: string, code: string): string {
+  return `${portalUrl}/sign-up#invite=${code}`
+}
 
 const INVITES_PATH = '/api/portal/admin/invites'
 

@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"crypto/aes"
+	"crypto/cipher"
 	"crypto/rand"
 	"crypto/sha256"
 	_ "embed"
@@ -21,11 +23,29 @@ var schema string
 // How long an address may take from sending the form to having its account.
 const claimLifetime = 5 * time.Minute
 
-type store struct{ db *pgxpool.Pool }
+type store struct {
+	db     *pgxpool.Pool
+	sealer cipher.AEAD
+}
+
+func newStore(db *pgxpool.Pool, secret string) (*store, error) {
+	key := sha256.Sum256([]byte("portal invitation codes\x00" + secret))
+	block, err := aes.NewCipher(key[:])
+	if err != nil {
+		return nil, err
+	}
+	sealer, err := cipher.NewGCMWithRandomNonce(block)
+	if err != nil {
+		return nil, err
+	}
+	return &store{db, sealer}, nil
+}
 
 type invite struct {
 	ID        int64      `json:"id"`
 	Email     *string    `json:"email"` // nil for a code
+	Sealed    []byte     `json:"-"`
+	Code      string     `json:"code" db:"-"` // "" when it cannot be shown
 	Note      string     `json:"note"`
 	MaxUses   *int       `json:"max_uses"`
 	Uses      int        `json:"uses"`
@@ -34,7 +54,7 @@ type invite struct {
 	CreatedAt time.Time  `json:"created_at"`
 }
 
-// newCode returns 120 random bits, enough for storing only a plain hash.
+// newCode returns 120 random bits, enough for finding it by a plain hash.
 func newCode() string {
 	raw := make([]byte, 15)
 	rand.Read(raw) // never fails
@@ -96,26 +116,34 @@ func (s *store) claim(ctx context.Context, email string, inviteID int64) error {
 }
 
 func (s *store) list(ctx context.Context) ([]invite, error) {
-	rows, err := s.db.Query(ctx, `select id, email, note, max_uses, uses, expires_at,
+	rows, err := s.db.Query(ctx, `select id, email, code_sealed, note, max_uses, uses, expires_at,
 			coalesce(expires_at <= now(), false), created_at
 		from portal.invites order by id desc`)
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, pgx.RowToStructByPos[invite])
+	invites, err := pgx.CollectRows(rows, pgx.RowToStructByPos[invite])
+	for i := range invites {
+		// Fails when the secret has changed. The code itself still works then.
+		if code, err := s.sealer.Open(nil, nil, invites[i].Sealed, nil); err == nil {
+			invites[i].Code = string(code)
+		}
+	}
+	return invites, err
 }
 
 // add stores a code, or an address when one is given.
 func (s *store) add(ctx context.Context, code, email, note string, maxUses *int, expiresAt *time.Time) (id int64, err error) {
-	var hash []byte
+	var hash, sealed []byte
 	var address *string
 	if email != "" {
 		address = &email
 	} else {
 		hash = hashCode(code)
+		sealed = s.sealer.Seal(nil, nil, []byte(code), nil)
 	}
-	err = s.db.QueryRow(ctx, `insert into portal.invites (code_hash, email, note, max_uses, expires_at)
-		values ($1, $2, $3, $4, $5) returning id`, hash, address, note, maxUses, expiresAt).Scan(&id)
+	err = s.db.QueryRow(ctx, `insert into portal.invites (code_hash, code_sealed, email, note, max_uses, expires_at)
+		values ($1, $2, $3, $4, $5, $6) returning id`, hash, sealed, address, note, maxUses, expiresAt).Scan(&id)
 	return id, err
 }
 

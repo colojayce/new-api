@@ -373,7 +373,6 @@ func (g *gate) addInvite(w http.ResponseWriter, r *http.Request, adminID int) {
 		return
 	}
 	log.Printf("administrator %d added invitation %d", adminID, id)
-	// The only time the code is shown: just its hash is stored.
 	answer(w, http.StatusOK, map[string]any{"success": true, "data": map[string]any{"id": id, "code": code}})
 }
 

@@ -11,7 +11,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Textarea } from '@/components/ui/textarea'
 import { Endpoint } from '~/components/endpoint'
 
-import { addInvite, INVITES_QUERY_KEY } from './api'
+import { addInvite, inviteLink, INVITES_QUERY_KEY } from './api'
 
 const LIFETIMES = [7, 30, 90]
 
@@ -72,8 +72,8 @@ export function AddDialog(props: AddDialogProps) {
       <Dialog
         open
         onOpenChange={(open) => !open && props.onClose()}
-        title={t('Copy the invitation now')}
-        description={t('For security, the code is shown only this once.')}
+        title={t('Invitation created')}
+        description={t('You can also copy it from the list later.')}
         contentClassName='sm:max-w-lg'
         footer={<Button onClick={props.onClose}>{t('Done')}</Button>}
       >
@@ -82,7 +82,7 @@ export function AddDialog(props: AddDialogProps) {
           {props.portalUrl.startsWith('http') && (
             <Endpoint
               label={t('Invitation link')}
-              value={`${props.portalUrl}/sign-up#invite=${code}`}
+              value={inviteLink(props.portalUrl, code)}
             />
           )}
         </div>

@@ -34,9 +34,18 @@ func main() {
 		log.Fatalf("preparing the database: %v", err)
 	}
 
+	secret := os.Getenv("CRYPTO_SECRET")
+	if secret == "" {
+		log.Fatal("CRYPTO_SECRET is missing")
+	}
+	invitations, err := newStore(db, secret)
+	if err != nil {
+		log.Fatalf("preparing the encryption: %v", err)
+	}
+
 	server := &http.Server{
 		Addr:              ":8080",
-		Handler:           newGate(&store{db}, backend),
+		Handler:           newGate(invitations, backend),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      time.Minute,

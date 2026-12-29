@@ -17,6 +17,7 @@ const INVITES = {
     {
       id: 7,
       email: null,
+      code: 'OLD-ONE',
       note: 'For Bob',
       max_uses: 1,
       uses: 0,
@@ -63,6 +64,28 @@ describe('InvitesPage', () => {
       '/api/portal/admin/invites',
       expect.objectContaining({ max_uses: 1, days: 7 })
     )
+  })
+
+  it('copies a code and its link from the list', async () => {
+    const user = userEvent.setup()
+    renderInvites()
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Copy Invitation code' })
+    )
+    expect(await navigator.clipboard.readText()).toBe('OLD-ONE')
+
+    await user.click(screen.getByRole('button', { name: 'Copy link' }))
+    expect(await navigator.clipboard.readText()).toBe(
+      'https://ai.example.com/sign-up#invite=OLD-ONE'
+    )
+  })
+
+  it('offers no copy for a code that can no longer be shown', async () => {
+    renderInvites({ invites: [{ ...INVITES.invites[0], code: '' }] })
+
+    expect(await screen.findByText('Invitation code')).toBeVisible()
+    expect(screen.queryByRole('button', { name: /^Copy/ })).toBeNull()
   })
 
   it('adds each address and keeps the refused ones to correct', async () => {

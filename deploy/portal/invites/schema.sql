@@ -22,6 +22,10 @@ create table if not exists portal.invites (
   check ((code_hash is null) <> (email is null))
 );
 
+-- The code again, encrypted, so that administrators can copy it later. The key
+-- is not in the database. Empty for codes older than this column.
+alter table portal.invites add column if not exists code_sealed bytea;
+
 -- Which code an address is signing up with, for the check below.
 create table if not exists portal.claims (
   email text primary key,

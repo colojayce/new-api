@@ -50,7 +50,9 @@ func newFixture(t *testing.T) *fixture {
 		require.NoError(t, err)
 	}
 
-	f := &fixture{t: t, store: &store{db}}
+	invitations, err := newStore(db, "secret")
+	require.NoError(t, err)
+	f := &fixture{t: t, store: invitations}
 	backend := httptest.NewServer(http.HandlerFunc(f.newAPI))
 	t.Cleanup(backend.Close)
 	address, err := url.Parse(backend.URL)
@@ -263,16 +265,35 @@ func TestOnlySignedInAdministratorsManageInvitations(t *testing.T) {
 	}
 }
 
-func TestCodesAreNotStored(t *testing.T) {
-	f := newFixture(t)
-	_, code := f.invite(`{"note":"For Bob"}`)
-
+func (f *fixture) listed() (code string) {
 	_, reply := f.call("GET", "/api/portal/admin/invites", "", "a.root.jwt")
-	listed, err := json.Marshal(reply)
-	require.NoError(t, err)
-	assert.Contains(t, string(listed), "For Bob")
-	assert.NotContains(t, string(listed), code)
-	var stored string
-	require.NoError(t, f.store.db.QueryRow(context.Background(), "select invites::text from portal.invites").Scan(&stored))
-	assert.NotContains(t, stored, strings.ReplaceAll(code, "-", ""))
+	return reply["data"].(map[string]any)["invites"].([]any)[0].(map[string]any)["code"].(string)
+}
+
+func TestCodesCanBeCopiedLaterButAreStoredEncrypted(t *testing.T) {
+	f := newFixture(t)
+	_, code := f.invite(`{}`)
+
+	assert.Equal(t, code, f.listed())
+	var found bool
+	require.NoError(t, f.store.db.QueryRow(context.Background(),
+		"select position($1::bytea in code_sealed) > 0 from portal.invites", []byte(code)).Scan(&found))
+	assert.False(t, found)
+}
+
+func TestCodesThatCannotBeShownStillWork(t *testing.T) {
+	for name, change := range map[string]string{
+		"made before codes were kept": "update portal.invites set code_sealed = null",
+		"sealed with another secret":  "update portal.invites set code_sealed = decode(repeat('00', 60), 'hex')",
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newFixture(t)
+			_, code := f.invite(`{}`)
+			_, err := f.store.db.Exec(context.Background(), change)
+			require.NoError(t, err)
+
+			assert.Empty(t, f.listed())
+			assert.Equal(t, true, f.register("bob@example.com", "right", code)["success"])
+		})
+	}
 }

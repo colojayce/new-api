@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ConfirmDialog } from '@/components/confirm-dialog'
+import { CopyButton } from '@/components/copy-button'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -16,9 +17,14 @@ import {
 } from '@/components/ui/table'
 import { formatTimestampToDate } from '@/lib/format'
 
-import { INVITES_QUERY_KEY, removeInvite, type Invite } from './api'
+import { inviteLink, INVITES_QUERY_KEY, removeInvite, type Invite } from './api'
 
-export function InviteTable(props: { invites: Invite[] }) {
+type InviteTableProps = {
+  invites: Invite[]
+  portalUrl: string
+}
+
+export function InviteTable(props: InviteTableProps) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const [removing, setRemoving] = useState<Invite | null>(null)
@@ -53,7 +59,23 @@ export function InviteTable(props: { invites: Invite[] }) {
             const expiry = invite.expires_at && Date.parse(invite.expires_at)
             return (
               <TableRow key={invite.id}>
-                <TableCell className='font-medium'>{nameOf(invite)}</TableCell>
+                <TableCell className='font-medium'>
+                  {invite.code ? (
+                    <span className='flex items-center gap-1'>
+                      <code className='font-mono whitespace-nowrap'>
+                        {invite.code}
+                      </code>
+                      <CopyButton
+                        value={invite.code}
+                        aria-label={t('Copy {{name}}', {
+                          name: t('Invitation code'),
+                        })}
+                      />
+                    </span>
+                  ) : (
+                    nameOf(invite)
+                  )}
+                </TableCell>
                 <TableCell className='text-muted-foreground max-w-60 truncate'>
                   {invite.note || '—'}
                 </TableCell>
@@ -75,14 +97,26 @@ export function InviteTable(props: { invites: Invite[] }) {
                       : t('No expiry'))}
                 </TableCell>
                 <TableCell>
-                  <Button
-                    variant='ghost'
-                    size='icon'
-                    aria-label={`${t('Remove invitation')}: ${invite.note || nameOf(invite)}`}
-                    onClick={() => setRemoving(invite)}
-                  >
-                    <Trash2 />
-                  </Button>
+                  <div className='flex items-center justify-end gap-1'>
+                    {invite.code && props.portalUrl.startsWith('http') && (
+                      <CopyButton
+                        value={inviteLink(props.portalUrl, invite.code)}
+                        aria-label={t('Copy link')}
+                        variant='outline'
+                        size='sm'
+                      >
+                        {t('Copy link')}
+                      </CopyButton>
+                    )}
+                    <Button
+                      variant='ghost'
+                      size='icon'
+                      aria-label={`${t('Remove invitation')}: ${invite.note || nameOf(invite)}`}
+                      onClick={() => setRemoving(invite)}
+                    >
+                      <Trash2 />
+                    </Button>
+                  </div>
                 </TableCell>
               </TableRow>
             )
