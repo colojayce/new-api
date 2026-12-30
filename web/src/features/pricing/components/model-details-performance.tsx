@@ -16,7 +16,6 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useQuery } from '@tanstack/react-query'
 import { AlertTriangle, HeartPulse, Timer } from 'lucide-react'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -26,7 +25,6 @@ import {
   staticDataTableClassNames as tableStyles,
 } from '@/components/data-table'
 import { GroupBadge } from '@/components/group-badge'
-import { getPerfMetrics } from '@/features/performance-metrics/api'
 import {
   formatLatency,
   formatThroughput,
@@ -37,9 +35,9 @@ import type {
   PerformanceGroup,
   PerformanceSeriesPoint,
 } from '@/features/performance-metrics/types'
-import { requireServerSuccess } from '@/lib/server-error-message'
 import { cn } from '@/lib/utils'
 
+import { useModelPerformance } from '../hooks/use-model-performance'
 import type { UptimeDayPoint } from '../lib/mock-stats'
 import type { PricingModel } from '../types'
 import { LatencyTrendChart, UptimeTrendChart } from './model-details-charts'
@@ -121,14 +119,18 @@ function toGroupUptimeSeries(group: PerformanceGroup): UptimeDayPoint[] {
   })
 }
 
-export function ModelDetailsPerformance(props: { model: PricingModel }) {
+export function ModelDetailsPerformance(props: {
+  model: PricingModel
+  performanceGroups?: string[]
+}) {
   const { t } = useTranslation()
-  const metricsQuery = useQuery({
-    queryKey: ['perf-metrics', props.model.model_name],
-    queryFn: async () =>
-      requireServerSuccess(await getPerfMetrics(props.model.model_name, 24)),
-    staleTime: 60 * 1000,
-  })
+  const only = props.performanceGroups
+  const metricsQuery = useModelPerformance(
+    props.model.model_name,
+    only?.length === 1 ? only[0] : undefined
+  )
+  // The totals and the charts would mix groups that are to be kept apart.
+  const showTotals = !only || only.length < 2
   const groups = useMemo(
     () => metricsQuery.data?.data.groups ?? [],
     [metricsQuery.data]
@@ -174,32 +176,34 @@ export function ModelDetailsPerformance(props: { model: PricingModel }) {
 
   return (
     <div className='flex flex-col gap-4'>
-      <div className='grid grid-cols-1 gap-2 sm:grid-cols-3'>
-        <StatCard
-          icon={Timer}
-          label='TPS'
-          value={formatThroughput(avgTps)}
-          hint={t('Sustained tokens per second')}
-        />
-        <StatCard
-          icon={Timer}
-          label={t('Average latency')}
-          value={formatLatency(avgLatency)}
-        />
-        <StatCard
-          icon={HeartPulse}
-          label={t('Success rate')}
-          value={formatUptimePct(successRate)}
-          hint={
-            incidentCount > 0
-              ? t('{{count}} incidents in the last 24 hours', {
-                  count: incidentCount,
-                })
-              : t('No incidents in the last 24 hours')
-          }
-          valueClassName={getSuccessRateTextClass(successRate)}
-        />
-      </div>
+      {showTotals && (
+        <div className='grid grid-cols-1 gap-2 sm:grid-cols-3'>
+          <StatCard
+            icon={Timer}
+            label='TPS'
+            value={formatThroughput(avgTps)}
+            hint={t('Sustained tokens per second')}
+          />
+          <StatCard
+            icon={Timer}
+            label={t('Average latency')}
+            value={formatLatency(avgLatency)}
+          />
+          <StatCard
+            icon={HeartPulse}
+            label={t('Success rate')}
+            value={formatUptimePct(successRate)}
+            hint={
+              incidentCount > 0
+                ? t('{{count}} incidents in the last 24 hours', {
+                    count: incidentCount,
+                  })
+                : t('No incidents in the last 24 hours')
+            }
+            valueClassName={getSuccessRateTextClass(successRate)}
+          />
+        </div>
+      )}
 
       <section>
         <SectionHeader
@@ -259,35 +263,39 @@ export function ModelDetailsPerformance(props: { model: PricingModel }) {
         />
       </section>
 
-      <section>
-        <SectionHeader
-          icon={Timer}
-          title={t('Latency trend (last 24h)')}
-          description={t('Average TTFT')}
-        />
-        <LatencyTrendChart series={latencySeries} />
-      </section>
+      {showTotals && (
+        <>
+          <section>
+            <SectionHeader
+              icon={Timer}
+              title={t('Latency trend (last 24h)')}
+              description={t('Average TTFT')}
+            />
+            <LatencyTrendChart series={latencySeries} />
+          </section>
 
-      <section>
-        <SectionHeader
-          icon={HeartPulse}
-          title={t('Availability (last 24h)')}
-          description={t(
-            'Success rate excludes business rejections and includes the current partial hour.'
-          )}
-          accent={
-            incidentCount > 0 ? (
-              <span className='inline-flex items-center gap-1 text-amber-600 dark:text-amber-400'>
-                <AlertTriangle className='size-3.5' />
-                {t('{{count}} incidents', {
-                  count: incidentCount,
-                })}
-              </span>
-            ) : null
-          }
-        />
-        <UptimeTrendChart series={uptimeSeries} />
-      </section>
+          <section>
+            <SectionHeader
+              icon={HeartPulse}
+              title={t('Availability (last 24h)')}
+              description={t(
+                'Success rate excludes business rejections and includes the current partial hour.'
+              )}
+              accent={
+                incidentCount > 0 ? (
+                  <span className='inline-flex items-center gap-1 text-amber-600 dark:text-amber-400'>
+                    <AlertTriangle className='size-3.5' />
+                    {t('{{count}} incidents', {
+                      count: incidentCount,
+                    })}
+                  </span>
+                ) : null
+              }
+            />
+            <UptimeTrendChart series={uptimeSeries} />
+          </section>
+        </>
+      )}
     </div>
   )
 }

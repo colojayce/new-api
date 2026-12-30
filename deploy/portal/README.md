@@ -268,7 +268,7 @@ PORTAL_API_URL=https://api.example.com
 - `web/portal/`、`web/rsbuild.portal.config.ts`、`web/tsconfig.portal.json`、`web/vitest.portal.config.ts`：新增给使用者的门户，部分文件由 `web/src/` 里的对应文件改写。
 - `deploy/portal/`：新增部署文件和邀请服务（`invites/`）。邀请服务会在数据库里新建 `portal`，并在 `users` 表上加一个检查。
 - `web/src/features/pricing/components/` 里的 `pricing-sidebar.tsx` 和 `pricing-toolbar.tsx`：增加 `hideEmptyOptions` 选项，默认关闭，只有门户使用。
-- `web/src/features/pricing/components/model-details.tsx`：增加可选的 `notice` 位置，只有门户用它显示分组说明。
+- `web/src/features/pricing/components/` 里的 `model-details.tsx` 和 `model-details-performance.tsx`：增加可选的 `notice`（显示分组说明）和 `performanceGroups`（性能数据按分组分开），默认不变，只有门户使用。为此新增 `hooks/use-model-performance.ts`，`performance-metrics/api.ts` 可以只查一个分组。
 - `web/src/features/keys/components/` 里的 `api-keys-table.tsx`、`api-keys-columns.tsx` 和 `api-keys-cells.tsx`：增加 `compact` 选项，让表格更窄，默认关闭，只有门户使用。
 - `web/src/components/language-switcher.tsx`：增加可选的 `languages`，限制可选语言，默认仍是全部，只有门户使用。
 - 原项目的后端没有修改。管理界面和后端都使用官方镜像 `calciumion/new-api`，不包含上面的修改。

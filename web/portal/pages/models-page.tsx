@@ -200,6 +200,11 @@ export function ModelsPage() {
             usdExchangeRate={pricing.usdExchangeRate}
             tokenUnit={filters.tokenUnit}
             showRechargePrice={filters.showRechargePrice}
+            performanceGroups={
+              detailsGroup
+                ? [detailsGroup]
+                : getAvailableGroups(selectedModel, pricing.usableGroup)
+            }
             notice={
               detailsGroup && (
                 <GroupNotice

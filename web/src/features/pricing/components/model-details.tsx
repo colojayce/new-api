@@ -16,7 +16,6 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import {
   ArrowLeft,
@@ -48,21 +47,21 @@ import {
 } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { getPerfMetrics } from '@/features/performance-metrics/api'
 import {
   formatLatency,
   formatThroughput,
   formatUptimePct,
   getSuccessRateTextClass,
 } from '@/features/performance-metrics/lib/format'
+import type { PerformanceSummary } from '@/features/performance-metrics/types'
 import { PluginIcon } from '@/features/task-plugins/components/plugin-icon'
 import { getLobeIcon } from '@/lib/lobe-icon'
-import { requireServerSuccess } from '@/lib/server-error-message'
 import { cn } from '@/lib/utils'
 import { useSystemConfigStore } from '@/stores/system-config-store'
 
 import { DEFAULT_TOKEN_UNIT } from '../constants'
 import { useBillingTime } from '../hooks/use-billing-time'
+import { useModelPerformance } from '../hooks/use-model-performance'
 import { usePricingData } from '../hooks/use-pricing-data'
 import type { ParsedTaskTier, ParsedTier } from '../lib/billing-expr'
 import { formatBillingCondition } from '../lib/billing-expression/condition-display'
@@ -270,31 +269,47 @@ function OverviewMetric(props: {
   )
 }
 
-function OverviewSummaryGrid(props: { model: PricingModel }) {
-  const { t } = useTranslation()
-  const metricsQuery = useQuery({
-    queryKey: ['perf-metrics', props.model.model_name],
-    queryFn: async () =>
-      requireServerSuccess(await getPerfMetrics(props.model.model_name, 24)),
-    staleTime: 60 * 1000,
-  })
+function OverviewSummaryGrid(props: {
+  model: PricingModel
+  performanceGroups?: string[]
+}) {
+  const groups = props.performanceGroups ?? []
+  const metricsQuery = useModelPerformance(
+    props.model.model_name,
+    groups.length === 1 ? groups[0] : undefined
+  )
+  const data = metricsQuery.data?.data
 
-  const summary = metricsQuery.data?.data.summary
-  const successRate = summary?.success_rate ?? Number.NaN
-  const avgTps = summary?.avg_tps ?? 0
-  const avgLatency = summary?.avg_latency_ms ?? 0
+  if (groups.length < 2) return <OverviewSummary summary={data?.summary} />
+  return (
+    <div className='space-y-3'>
+      {groups.map((group) => (
+        <div key={group} className='space-y-1.5'>
+          <GroupBadge group={group} size='sm' />
+          <OverviewSummary
+            summary={data?.groups?.find((item) => item.group === group)}
+          />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function OverviewSummary(props: { summary?: PerformanceSummary | null }) {
+  const { t } = useTranslation()
+  const successRate = props.summary?.success_rate ?? Number.NaN
 
   return (
     <div className='bg-muted/20 grid overflow-hidden rounded-lg border sm:grid-cols-3 sm:divide-x'>
       <OverviewMetric
         icon={Timer}
         label='TPS'
-        value={formatThroughput(avgTps)}
+        value={formatThroughput(props.summary?.avg_tps ?? 0)}
       />
       <OverviewMetric
         icon={Timer}
         label={t('Average latency')}
-        value={formatLatency(avgLatency)}
+        value={formatLatency(props.summary?.avg_latency_ms ?? 0)}
       />
       <OverviewMetric
         icon={HeartPulse}
@@ -1505,6 +1520,8 @@ export interface ModelDetailsContentProps {
   showRechargePrice?: boolean
   /** Shown between the model's name and the tabs. */
   notice?: ReactNode
+  /** Keeps the figures of these groups apart. All are merged by default. */
+  performanceGroups?: string[]
 }
 
 export function ModelDetailsContent(props: ModelDetailsContentProps) {
@@ -1551,7 +1568,10 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
         </TabsList>
 
         <TabsContent value='overview' className='space-y-6 outline-none'>
-          <OverviewSummaryGrid model={props.model} />
+          <OverviewSummaryGrid
+            model={props.model}
+            performanceGroups={props.performanceGroups}
+          />
 
           <section className='bg-card/60 space-y-5 rounded-xl border p-4 shadow-sm'>
             <SectionTitle>{t('Pricing')}</SectionTitle>
@@ -1592,7 +1612,10 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
         </TabsContent>
 
         <TabsContent value='performance' className='outline-none'>
-          <ModelDetailsPerformance model={props.model} />
+          <ModelDetailsPerformance
+            model={props.model}
+            performanceGroups={props.performanceGroups}
+          />
         </TabsContent>
 
         <TabsContent value='api' className='outline-none'>

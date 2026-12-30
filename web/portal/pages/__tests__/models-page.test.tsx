@@ -183,3 +183,53 @@ describe('ModelsPage group notice', () => {
     expect(within(details).getByRole('note')).toBeVisible()
   })
 })
+
+describe('ModelsPage availability', () => {
+  const RATES: Record<string, number> = { cached: 99, welfare: 50 }
+
+  async function openSharedModel(address: string) {
+    const user = userEvent.setup()
+    renderModels(address)
+    // As the server answers: one group when asked for it, else all merged.
+    vi.spyOn(api, 'get').mockImplementation(async (url: string, config) => {
+      if (url.startsWith('/api/pricing')) return { data: PRICING }
+      if (url !== '/api/perf-metrics') {
+        return { data: { success: true, data: {} } }
+      }
+      const asked = (config?.params as { group?: string })?.group
+      const figures = (rate: number) => ({
+        avg_latency_ms: 1000,
+        avg_ttft_ms: 500,
+        avg_tps: 20,
+        success_rate: rate,
+      })
+      const groups = Object.keys(RATES)
+        .filter((group) => !asked || group === asked)
+        .map((group) => ({ group, ...figures(RATES[group]), series: [] }))
+      const summary = figures(asked ? RATES[asked] : 77)
+      return { data: { success: true, data: { summary, series: [], groups } } }
+    })
+    await user.click(
+      await screen.findByRole('button', { name: 'shared-model' })
+    )
+    return { user, details: within(await screen.findByRole('dialog')) }
+  }
+
+  it('gives the figures of the chosen group alone', async () => {
+    const { user, details } = await openSharedModel('/pricing?group=welfare')
+
+    expect(await details.findByText(/^50(\.0+)?%$/)).toBeVisible()
+    await user.click(details.getByRole('tab', { name: 'Performance' }))
+    expect(details.queryByText(/^(99|77)(\.0+)?%$/)).toBeNull()
+  })
+
+  it('keeps the groups apart while all are listed, never merged', async () => {
+    const { user, details } = await openSharedModel('/pricing')
+
+    expect(await details.findByText(/^99(\.0+)?%$/)).toBeVisible()
+    expect(details.getByText(/^50(\.0+)?%$/)).toBeVisible()
+    expect(details.queryByText(/^77(\.0+)?%$/)).toBeNull()
+    await user.click(details.getByRole('tab', { name: 'Performance' }))
+    expect(details.queryByText(/^77(\.0+)?%$/)).toBeNull()
+  })
+})
