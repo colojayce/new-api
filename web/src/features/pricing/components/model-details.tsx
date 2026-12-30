@@ -37,6 +37,7 @@ import { StaticDataTable } from '@/components/data-table'
 import { sideDrawerContentClassName } from '@/components/drawer-layout'
 import { GroupBadge } from '@/components/group-badge'
 import { PublicLayout } from '@/components/layout'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   Sheet,
@@ -544,7 +545,10 @@ function ModelBackendSignalsSection(props: { model: PricingModel }) {
   )
 }
 
-function ModelBackendProviderSection(props: { model: PricingModel }) {
+function ModelBackendProviderSection(props: {
+  model: PricingModel
+  hideEndpoints?: boolean
+}) {
   const { t } = useTranslation()
   const model = props.model
   const groups = normalizeCatalogItems(model.enable_groups)
@@ -574,7 +578,7 @@ function ModelBackendProviderSection(props: { model: PricingModel }) {
     )
   }
 
-  if (endpoints.length > 0) {
+  if (endpoints.length > 0 && !props.hideEndpoints) {
     cells.push(
       <CatalogInfoCell key='endpoints' label={t('Endpoints')}>
         <CatalogPillList items={endpoints} />
@@ -610,12 +614,18 @@ function ModelBackendProviderSection(props: { model: PricingModel }) {
   )
 }
 
-function ModelBackendDetailsSection(props: { model: PricingModel }) {
+function ModelBackendDetailsSection(props: {
+  model: PricingModel
+  hideEndpoints?: boolean
+}) {
   return (
     <>
       <ModelBackendQuickStats model={props.model} />
       <ModelBackendSignalsSection model={props.model} />
-      <ModelBackendProviderSection model={props.model} />
+      <ModelBackendProviderSection
+        model={props.model}
+        hideEndpoints={props.hideEndpoints}
+      />
     </>
   )
 }
@@ -1037,9 +1047,6 @@ type GroupPricingSectionProps = {
   highlightedGroup?: string
 }
 
-/** Colours the text of a price that belongs to the highlighted group. */
-const HIGHLIGHTED_PRICE_CLASS = 'text-ring font-semibold'
-
 // Plugin keys cannot start with an underscore, so this tab value is free.
 const ORDINARY_PRICING_TAB = '__model__'
 
@@ -1128,15 +1135,17 @@ function ProviderGroupPricingSection(
 
   const isTokenBased = isTokenBasedModel(props.model)
   const tokenUnitLabel = props.tokenUnit === 'K' ? '1K' : '1M'
-  const priceCellClass = (group: string) =>
-    cn(
-      'py-2.5 text-right font-mono',
-      group === props.highlightedGroup && HIGHLIGHTED_PRICE_CLASS
-    )
-  const ratioClass = (group: string) =>
-    cn(
-      'text-muted-foreground font-mono',
-      group === props.highlightedGroup && HIGHLIGHTED_PRICE_CLASS
+  // Anything else stays plain text, which the table can shorten by itself.
+  const markIfHighlighted = (group: string, text: string) =>
+    group === props.highlightedGroup ? (
+      <Badge
+        variant='outline'
+        className='border-ring/60 bg-ring/15 text-ring h-6 px-1.5 font-mono font-semibold sm:px-2 sm:text-sm'
+      >
+        {text}
+      </Badge>
+    ) : (
+      text
     )
 
   const extraPriceTypes = useMemo(() => {
@@ -1275,8 +1284,8 @@ function ProviderGroupPricingSection(
               <div key={group} className='overflow-hidden rounded-lg border'>
                 <div className='bg-muted/20 flex items-center justify-between gap-3 border-b px-3 py-2'>
                   <GroupBadge group={group} size='sm' />
-                  <span className={cn('text-xs', ratioClass(group))}>
-                    {ratio}x
+                  <span className='text-muted-foreground font-mono text-xs'>
+                    {markIfHighlighted(group, `${ratio}x`)}
                   </span>
                 </div>
                 <StaticDataTable
@@ -1352,11 +1361,14 @@ function ProviderGroupPricingSection(
                           fieldLabel
                         ),
                         className: `${thClass} text-right`,
-                        cellClassName: priceCellClass(group),
+                        cellClassName: 'py-2.5 text-right font-mono',
                         cell: (tier: (typeof dynamicTiers)[number]) =>
-                          formattedPricesByTier
-                            .get(tier)
-                            ?.get(fieldEntry.field) ?? '-',
+                          markIfHighlighted(
+                            group,
+                            formattedPricesByTier
+                              .get(tier)
+                              ?.get(fieldEntry.field) ?? '-'
+                          ),
                       }
                     }),
                   ]}
@@ -1384,15 +1396,18 @@ function ProviderGroupPricingSection(
                           id: 'price',
                           header: t('Example price'),
                           className: `${thClass} text-right`,
-                          cellClassName: priceCellClass(group),
+                          cellClassName: 'py-2.5 text-right font-mono',
                           cell: (row) =>
-                            `≈ ${formatTaskUsageUnitPrice(row.total, {
-                              tokenUnit: props.tokenUnit,
-                              showRechargePrice,
-                              priceRate: props.priceRate,
-                              usdExchangeRate: props.usdExchangeRate,
-                              groupRatioMultiplier: ratio,
-                            })}`,
+                            markIfHighlighted(
+                              group,
+                              `≈ ${formatTaskUsageUnitPrice(row.total, {
+                                tokenUnit: props.tokenUnit,
+                                showRechargePrice,
+                                priceRate: props.priceRate,
+                                usdExchangeRate: props.usdExchangeRate,
+                                groupRatioMultiplier: ratio,
+                              })}`
+                            ),
                         },
                       ]}
                     />
@@ -1429,24 +1444,30 @@ function ProviderGroupPricingSection(
   }
 
   const renderGroupPrice = (group: string, type: PriceType) =>
-    formatGroupPrice(
-      props.model,
+    markIfHighlighted(
       group,
-      type,
-      props.tokenUnit,
-      showRechargePrice,
-      props.priceRate,
-      props.usdExchangeRate,
-      props.groupRatio
+      formatGroupPrice(
+        props.model,
+        group,
+        type,
+        props.tokenUnit,
+        showRechargePrice,
+        props.priceRate,
+        props.usdExchangeRate,
+        props.groupRatio
+      )
     )
   const renderFixedGroupPrice = (group: string) =>
-    formatFixedPrice(
-      props.model,
+    markIfHighlighted(
       group,
-      showRechargePrice,
-      props.priceRate,
-      props.usdExchangeRate,
-      props.groupRatio
+      formatFixedPrice(
+        props.model,
+        group,
+        showRechargePrice,
+        props.priceRate,
+        props.usdExchangeRate,
+        props.groupRatio
+      )
     )
 
   return (
@@ -1471,8 +1492,9 @@ function ProviderGroupPricingSection(
             id: 'ratio',
             header: t('Ratio'),
             className: thClass,
-            cellClassName: (group) => cn('py-2.5', ratioClass(group)),
-            cell: (group) => `${props.groupRatio[group] || 1}x`,
+            cellClassName: 'text-muted-foreground py-2.5 font-mono',
+            cell: (group) =>
+              markIfHighlighted(group, `${props.groupRatio[group] || 1}x`),
           },
           ...(isTokenBased
             ? [
@@ -1480,21 +1502,21 @@ function ProviderGroupPricingSection(
                   id: 'input',
                   header: t('Input'),
                   className: `${thClass} text-right`,
-                  cellClassName: priceCellClass,
+                  cellClassName: 'py-2.5 text-right font-mono',
                   cell: (group: string) => renderGroupPrice(group, 'input'),
                 },
                 {
                   id: 'output',
                   header: t('Output'),
                   className: `${thClass} text-right`,
-                  cellClassName: priceCellClass,
+                  cellClassName: 'py-2.5 text-right font-mono',
                   cell: (group: string) => renderGroupPrice(group, 'output'),
                 },
                 ...extraPriceTypes.map((ep) => ({
                   id: ep.type,
                   header: ep.label,
                   className: `${thClass} text-right`,
-                  cellClassName: priceCellClass,
+                  cellClassName: 'py-2.5 text-right font-mono',
                   cell: (group: string) => renderGroupPrice(group, ep.type),
                 })),
               ]
@@ -1503,7 +1525,7 @@ function ProviderGroupPricingSection(
                   id: 'price',
                   header: t('Price'),
                   className: `${thClass} text-right`,
-                  cellClassName: priceCellClass,
+                  cellClassName: 'py-2.5 text-right font-mono',
                   cell: renderFixedGroupPrice,
                 },
               ]),
@@ -1549,8 +1571,10 @@ export interface ModelDetailsContentProps {
    * groups are merged by default.
    */
   performanceGroups?: string[]
-  /** Colours this group's prices. None is by default. */
+  /** Marks this group's prices. None is by default. */
   highlightedGroup?: string
+  /** Leaves out the endpoint types. */
+  hideEndpoints?: boolean
 }
 
 export function ModelDetailsContent(props: ModelDetailsContentProps) {
@@ -1638,7 +1662,10 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
             />
           </section>
 
-          <ModelBackendDetailsSection model={props.model} />
+          <ModelBackendDetailsSection
+            model={props.model}
+            hideEndpoints={props.hideEndpoints}
+          />
         </TabsContent>
 
         <TabsContent value='performance' className='outline-none'>

@@ -85,7 +85,7 @@ export function ModelsPage() {
     selectedGroup: filters.groupFilter,
   }
 
-  let list = <PricingTable {...listProps} />
+  let list = <PricingTable {...listProps} hideEndpoints />
   if (filters.filteredModels.length === 0) {
     list = (
       <EmptyState
@@ -203,6 +203,7 @@ export function ModelsPage() {
             usdExchangeRate={pricing.usdExchangeRate}
             tokenUnit={filters.tokenUnit}
             showRechargePrice={filters.showRechargePrice}
+            hideEndpoints
             performanceGroups={detailsGroups}
             highlightedGroup={
               filters.groupFilter === FILTER_ALL

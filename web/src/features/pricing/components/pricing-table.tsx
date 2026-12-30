@@ -39,6 +39,8 @@ export interface PricingTableProps {
   tokenUnit?: TokenUnit
   showRechargePrice?: boolean
   selectedGroup?: string
+  /** Leaves out the column of endpoint types. */
+  hideEndpoints?: boolean
   onModelClick?: (modelName: string) => void
 }
 
@@ -70,7 +72,15 @@ export function PricingTable(props: PricingTableProps) {
 
   const { table } = useDataTable({
     data: models,
-    columns,
+    columns: props.hideEndpoints
+      ? columns.filter(
+          (column) =>
+            !(
+              'accessorKey' in column &&
+              column.accessorKey === 'supported_endpoint_types'
+            )
+        )
+      : columns,
     pageCount: Math.ceil(models.length / pagination.pageSize),
     pagination,
     onPaginationChange: setPagination,

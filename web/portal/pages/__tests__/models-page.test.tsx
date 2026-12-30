@@ -184,13 +184,33 @@ describe('ModelsPage group notice', () => {
   })
 })
 
+describe('ModelsPage endpoints', () => {
+  it('leaves them out of the table and of the details', async () => {
+    const user = userEvent.setup()
+    renderModels('/pricing?view=table')
+
+    const table = await screen.findByRole('table')
+    expect(
+      within(table).getByRole('columnheader', { name: 'Groups' })
+    ).toBeVisible()
+    expect(
+      within(table).queryByRole('columnheader', { name: 'Endpoints' })
+    ).toBeNull()
+
+    await user.click(await within(table).findByText('shared-model'))
+    const details = within(await screen.findByRole('dialog'))
+    expect(details.getByText('Pricing by Group')).toBeVisible()
+    expect(details.queryByText('Endpoints')).toBeNull()
+  })
+})
+
 describe('ModelsPage group prices', () => {
   const TIERED = {
     billing_mode: 'tiered_expr',
     billing_expr: 'tier("base", p * 2 + c * 8)',
   }
 
-  /** The prices and ratios that are coloured in the details of the shared model. */
+  /** The prices and ratios that are marked in the details of the shared model. */
   async function highlightedIn(address: string, billing = {}) {
     const user = userEvent.setup()
     renderModels(address)
@@ -210,12 +230,12 @@ describe('ModelsPage group prices', () => {
     // Both groups are listed, whichever is chosen.
     expect(within(details).getByText('3x')).toBeVisible()
     expect(within(details).getByText('5x')).toBeVisible()
-    return [...details.querySelectorAll('.text-ring')].map(
+    return [...details.querySelectorAll('.text-ring.rounded-4xl')].map(
       (element) => element.textContent
     )
   }
 
-  it('colours the ratio and prices of the chosen group alone', async () => {
+  it('marks the ratio and prices of the chosen group alone', async () => {
     expect(await highlightedIn('/pricing?group=welfare')).toEqual([
       '5x',
       '$10',
@@ -231,7 +251,7 @@ describe('ModelsPage group prices', () => {
     ])
   })
 
-  it('colours nothing while all groups are listed', async () => {
+  it('marks nothing while all groups are listed', async () => {
     expect(await highlightedIn('/pricing')).toEqual([])
   })
 })
