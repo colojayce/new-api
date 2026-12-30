@@ -26,9 +26,22 @@ import {
 import dayjs from '@/lib/dayjs'
 import { cn } from '@/lib/utils'
 
-import { formatUptimePct, getSuccessRateDotClass } from '../lib/format'
+import {
+  formatUptimePct,
+  getSuccessRateLevel,
+  type SuccessRateLevel,
+} from '../lib/format'
 import { toHourlyRates } from '../lib/hourly'
 import type { PerformanceGroup } from '../types'
+
+// Softer than the dots elsewhere: a row of 24 bars is a lot of colour.
+const BAR_CLASS: Record<SuccessRateLevel, string> = {
+  excellent: 'bg-emerald-500/50',
+  good: 'bg-emerald-500/35',
+  warning: 'bg-amber-500/50',
+  critical: 'bg-red-500/50',
+  unknown: 'bg-muted-foreground/15',
+}
 
 type HourlyAvailabilityProps = {
   /** Undefined when the group had no calls. */
@@ -55,9 +68,7 @@ export function HourlyAvailability(props: HourlyAvailabilityProps) {
       {hours.map((hour) => {
         const className = cn(
           'min-w-0 flex-1 rounded-xs',
-          hour.rate === null
-            ? 'bg-muted-foreground/20'
-            : getSuccessRateDotClass(hour.rate)
+          BAR_CLASS[getSuccessRateLevel(hour.rate ?? Number.NaN)]
         )
         if (!props.withTooltips) {
           return <span key={hour.ts} className={className} />

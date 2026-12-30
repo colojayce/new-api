@@ -220,24 +220,24 @@ describe('ModelsPage availability', () => {
     return { user, details: within(await screen.findByRole('dialog')) }
   }
 
-  async function availabilityOnTile(address: string) {
-    const { opener } = await listSharedModel(address)
-    const tile = within(opener.closest('[data-slot="card"]') as HTMLElement)
-    const strips = await tile.findAllByRole('img', { name: /^Availability/ })
-    return strips.map((strip) => strip.getAttribute('aria-label'))
-  }
+  it('shows only the hours of the chosen group on the tile', async () => {
+    await listSharedModel('/pricing?group=welfare')
 
-  it('shows the hours of each group on the tile while all are listed', async () => {
-    expect(await availabilityOnTile('/pricing')).toEqual([
-      'Availability (last 24h): 99.00%',
+    const strips = await screen.findAllByRole('img', { name: /^Availability/ })
+    expect(strips.map((strip) => strip.getAttribute('aria-label'))).toEqual([
       'Availability (last 24h): 50.00%',
     ])
   })
 
-  it('shows only the hours of the chosen group on the tile', async () => {
-    expect(await availabilityOnTile('/pricing?group=welfare')).toEqual([
-      'Availability (last 24h): 50.00%',
-    ])
+  it('leaves it off the tile of a model in several groups while all are listed', async () => {
+    const { opener } = await listSharedModel('/pricing')
+
+    // The model in one group has it, so the figures have arrived.
+    await screen.findByRole('img', { name: /^Availability/ })
+    const tile = opener.closest('[data-slot="card"]') as HTMLElement
+    expect(
+      within(tile).queryByRole('img', { name: /^Availability/ })
+    ).toBeNull()
   })
 
   it('gives the figures of the chosen group alone', async () => {

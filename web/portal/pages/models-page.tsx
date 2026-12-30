@@ -101,19 +101,25 @@ export function ModelsPage() {
     list = (
       <>
         <div className='portal-models grid gap-4'>
-          {filters.filteredModels.slice(0, visibleCount).map((model) => (
-            <ModelTile
-              key={model.model_name}
-              model={model}
-              priceOptions={listProps}
-              onOpen={setSelectedName}
-            >
-              <TileAvailability
-                modelName={model.model_name}
-                groups={shownGroups(model)}
-              />
-            </ModelTile>
-          ))}
+          {filters.filteredModels.slice(0, visibleCount).map((model) => {
+            const modelGroups = shownGroups(model)
+            return (
+              <ModelTile
+                key={model.model_name}
+                model={model}
+                priceOptions={listProps}
+                onOpen={setSelectedName}
+              >
+                {/* As with the description: about one group, or left out. */}
+                {modelGroups.length === 1 && (
+                  <TileAvailability
+                    modelName={model.model_name}
+                    group={modelGroups[0]}
+                  />
+                )}
+              </ModelTile>
+            )
+          })}
         </div>
         {filters.filteredModels.length > visibleCount && (
           <Button

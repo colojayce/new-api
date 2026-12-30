@@ -30,7 +30,7 @@ export function ModelTile(props: ModelTileProps) {
 
   return (
     <Card
-      className='portal-tile relative justify-between gap-5 p-5'
+      className='portal-tile relative justify-start gap-5 p-5'
       style={{ '--brand': brandColor(model) } as CSSProperties}
     >
       <div className='flex items-center gap-3'>
