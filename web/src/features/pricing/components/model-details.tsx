@@ -1034,7 +1034,11 @@ type GroupPricingSectionProps = {
   usdExchangeRate: number
   tokenUnit: TokenUnit
   showRechargePrice?: boolean
+  highlightedGroup?: string
 }
+
+/** Colours the text of a price that belongs to the highlighted group. */
+const HIGHLIGHTED_PRICE_CLASS = 'text-ring font-semibold'
 
 // Plugin keys cannot start with an underscore, so this tab value is free.
 const ORDINARY_PRICING_TAB = '__model__'
@@ -1124,6 +1128,16 @@ function ProviderGroupPricingSection(
 
   const isTokenBased = isTokenBasedModel(props.model)
   const tokenUnitLabel = props.tokenUnit === 'K' ? '1K' : '1M'
+  const priceCellClass = (group: string) =>
+    cn(
+      'py-2.5 text-right font-mono',
+      group === props.highlightedGroup && HIGHLIGHTED_PRICE_CLASS
+    )
+  const ratioClass = (group: string) =>
+    cn(
+      'text-muted-foreground font-mono',
+      group === props.highlightedGroup && HIGHLIGHTED_PRICE_CLASS
+    )
 
   const extraPriceTypes = useMemo(() => {
     const types: { label: string; type: PriceType }[] = []
@@ -1261,7 +1275,7 @@ function ProviderGroupPricingSection(
               <div key={group} className='overflow-hidden rounded-lg border'>
                 <div className='bg-muted/20 flex items-center justify-between gap-3 border-b px-3 py-2'>
                   <GroupBadge group={group} size='sm' />
-                  <span className='text-muted-foreground font-mono text-xs'>
+                  <span className={cn('text-xs', ratioClass(group))}>
                     {ratio}x
                   </span>
                 </div>
@@ -1338,7 +1352,7 @@ function ProviderGroupPricingSection(
                           fieldLabel
                         ),
                         className: `${thClass} text-right`,
-                        cellClassName: 'py-2.5 text-right font-mono',
+                        cellClassName: priceCellClass(group),
                         cell: (tier: (typeof dynamicTiers)[number]) =>
                           formattedPricesByTier
                             .get(tier)
@@ -1370,7 +1384,7 @@ function ProviderGroupPricingSection(
                           id: 'price',
                           header: t('Example price'),
                           className: `${thClass} text-right`,
-                          cellClassName: 'py-2.5 text-right font-mono',
+                          cellClassName: priceCellClass(group),
                           cell: (row) =>
                             `≈ ${formatTaskUsageUnitPrice(row.total, {
                               tokenUnit: props.tokenUnit,
@@ -1457,7 +1471,7 @@ function ProviderGroupPricingSection(
             id: 'ratio',
             header: t('Ratio'),
             className: thClass,
-            cellClassName: 'text-muted-foreground py-2.5 font-mono',
+            cellClassName: (group) => cn('py-2.5', ratioClass(group)),
             cell: (group) => `${props.groupRatio[group] || 1}x`,
           },
           ...(isTokenBased
@@ -1466,21 +1480,21 @@ function ProviderGroupPricingSection(
                   id: 'input',
                   header: t('Input'),
                   className: `${thClass} text-right`,
-                  cellClassName: 'py-2.5 text-right font-mono',
+                  cellClassName: priceCellClass,
                   cell: (group: string) => renderGroupPrice(group, 'input'),
                 },
                 {
                   id: 'output',
                   header: t('Output'),
                   className: `${thClass} text-right`,
-                  cellClassName: 'py-2.5 text-right font-mono',
+                  cellClassName: priceCellClass,
                   cell: (group: string) => renderGroupPrice(group, 'output'),
                 },
                 ...extraPriceTypes.map((ep) => ({
                   id: ep.type,
                   header: ep.label,
                   className: `${thClass} text-right`,
-                  cellClassName: 'py-2.5 text-right font-mono',
+                  cellClassName: priceCellClass,
                   cell: (group: string) => renderGroupPrice(group, ep.type),
                 })),
               ]
@@ -1489,7 +1503,7 @@ function ProviderGroupPricingSection(
                   id: 'price',
                   header: t('Price'),
                   className: `${thClass} text-right`,
-                  cellClassName: 'py-2.5 text-right font-mono',
+                  cellClassName: priceCellClass,
                   cell: renderFixedGroupPrice,
                 },
               ]),
@@ -1535,6 +1549,8 @@ export interface ModelDetailsContentProps {
    * groups are merged by default.
    */
   performanceGroups?: string[]
+  /** Colours this group's prices. None is by default. */
+  highlightedGroup?: string
 }
 
 export function ModelDetailsContent(props: ModelDetailsContentProps) {
@@ -1618,6 +1634,7 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
               usdExchangeRate={props.usdExchangeRate}
               tokenUnit={props.tokenUnit}
               showRechargePrice={showRechargePrice}
+              highlightedGroup={props.highlightedGroup}
             />
           </section>
 

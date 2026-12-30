@@ -204,6 +204,11 @@ export function ModelsPage() {
             tokenUnit={filters.tokenUnit}
             showRechargePrice={filters.showRechargePrice}
             performanceGroups={detailsGroups}
+            highlightedGroup={
+              filters.groupFilter === FILTER_ALL
+                ? undefined
+                : filters.groupFilter
+            }
             notice={
               // With several groups, no single description is about this model.
               detailsGroups.length === 1 && (

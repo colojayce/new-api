@@ -184,6 +184,58 @@ describe('ModelsPage group notice', () => {
   })
 })
 
+describe('ModelsPage group prices', () => {
+  const TIERED = {
+    billing_mode: 'tiered_expr',
+    billing_expr: 'tier("base", p * 2 + c * 8)',
+  }
+
+  /** The prices and ratios that are coloured in the details of the shared model. */
+  async function highlightedIn(address: string, billing = {}) {
+    const user = userEvent.setup()
+    renderModels(address)
+    vi.spyOn(api, 'get').mockImplementation(async (url: string) => ({
+      data: url.startsWith('/api/pricing')
+        ? {
+            ...PRICING,
+            data: PRICING.data.map((model) => ({ ...model, ...billing })),
+            group_ratio: { cached: 3, welfare: 5 },
+          }
+        : { success: true, data: {} },
+    }))
+    await user.click(
+      await screen.findByRole('button', { name: 'shared-model' })
+    )
+    const details = await screen.findByRole('dialog')
+    // Both groups are listed, whichever is chosen.
+    expect(within(details).getByText('3x')).toBeVisible()
+    expect(within(details).getByText('5x')).toBeVisible()
+    return [...details.querySelectorAll('.text-ring')].map(
+      (element) => element.textContent
+    )
+  }
+
+  it('colours the ratio and prices of the chosen group alone', async () => {
+    expect(await highlightedIn('/pricing?group=welfare')).toEqual([
+      '5x',
+      '$10',
+      '$10',
+    ])
+  })
+
+  it('does so for a price with tiers, which has a table for each group', async () => {
+    expect(await highlightedIn('/pricing?group=welfare', TIERED)).toEqual([
+      '5x',
+      '$10',
+      '$40',
+    ])
+  })
+
+  it('colours nothing while all groups are listed', async () => {
+    expect(await highlightedIn('/pricing')).toEqual([])
+  })
+})
+
 describe('ModelsPage availability', () => {
   const RATES: Record<string, number> = { cached: 99, welfare: 50 }
 
