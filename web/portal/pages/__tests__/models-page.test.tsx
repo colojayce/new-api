@@ -229,15 +229,14 @@ describe('ModelsPage availability', () => {
     ])
   })
 
-  it('leaves it off the tile of a model in several groups while all are listed', async () => {
+  it('names the most available group on the tile while all are listed', async () => {
     const { opener } = await listSharedModel('/pricing')
 
-    // The model in one group has it, so the figures have arrived.
-    await screen.findByRole('img', { name: /^Availability/ })
-    const tile = opener.closest('[data-slot="card"]') as HTMLElement
-    expect(
-      within(tile).queryByRole('img', { name: /^Availability/ })
-    ).toBeNull()
+    const tile = within(opener.closest('[data-slot="card"]') as HTMLElement)
+    const strips = await tile.findAllByRole('img', { name: /^Availability/ })
+    expect(strips).toHaveLength(1)
+    expect(strips[0]).toHaveAccessibleName('Availability (last 24h): 99.00%')
+    expect(tile.getByText(/· cached$/)).toBeVisible()
   })
 
   it('gives the figures of the chosen group alone', async () => {

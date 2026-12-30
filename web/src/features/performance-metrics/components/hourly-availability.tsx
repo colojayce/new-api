@@ -36,8 +36,8 @@ import type { PerformanceGroup } from '../types'
 
 // Softer than the dots elsewhere: a row of 24 bars is a lot of colour.
 const BAR_CLASS: Record<SuccessRateLevel, string> = {
-  excellent: 'bg-emerald-500/50',
-  good: 'bg-emerald-500/35',
+  excellent: 'bg-emerald-500/70',
+  good: 'bg-emerald-500/55',
   warning: 'bg-amber-500/50',
   critical: 'bg-red-500/50',
   unknown: 'bg-muted-foreground/15',
