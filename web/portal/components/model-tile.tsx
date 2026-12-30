@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { CopyButton } from '@/components/copy-button'
@@ -15,11 +15,13 @@ type ModelTileProps = {
   model: PricingModel
   priceOptions?: ModelPriceCellOptions
   onOpen: (modelName: string) => void
+  /** Below the price, such as the availability. */
+  children?: ReactNode
 }
 
 /**
- * Name and price only. `ModelCard` also lists billing mode, groups, endpoints
- * and performance, which crowd out the price; those stay in the details.
+ * Name, price and availability only. `ModelCard` also lists billing mode,
+ * endpoints and speed, which crowd out the price; those stay in the details.
  */
 export function ModelTile(props: ModelTileProps) {
   const { t } = useTranslation()
@@ -73,6 +75,7 @@ export function ModelTile(props: ModelTileProps) {
           showExpression={false}
         />
       </div>
+      {props.children}
     </Card>
   )
 }

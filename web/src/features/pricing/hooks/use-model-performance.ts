@@ -30,5 +30,7 @@ export function useModelPerformance(modelName: string, group?: string) {
     queryFn: async () =>
       requireServerSuccess(await getPerfMetrics(modelName, 24, group)),
     staleTime: 60 * 1000,
+    // A list asks for many at once, and a dash stands in for what is missing.
+    meta: { errorToast: false },
   })
 }

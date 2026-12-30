@@ -47,6 +47,7 @@ import {
 } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { HourlyAvailability } from '@/features/performance-metrics/components/hourly-availability'
 import {
   formatLatency,
   formatThroughput,
@@ -280,17 +281,26 @@ function OverviewSummaryGrid(props: {
   )
   const data = metricsQuery.data?.data
 
-  if (groups.length < 2) return <OverviewSummary summary={data?.summary} />
+  if (groups.length === 0) return <OverviewSummary summary={data?.summary} />
   return (
-    <div className='space-y-3'>
-      {groups.map((group) => (
-        <div key={group} className='space-y-1.5'>
-          <GroupBadge group={group} size='sm' />
-          <OverviewSummary
-            summary={data?.groups?.find((item) => item.group === group)}
-          />
-        </div>
-      ))}
+    <div className='space-y-4'>
+      {groups.map((group) => {
+        const performance = data?.groups?.find((item) => item.group === group)
+        return (
+          <div key={group} className='space-y-2'>
+            {groups.length > 1 && <GroupBadge group={group} size='sm' />}
+            <OverviewSummary summary={performance} />
+            {data?.window_end && (
+              <HourlyAvailability
+                performance={performance}
+                now={data.window_end}
+                withTooltips
+                className='h-5'
+              />
+            )}
+          </div>
+        )
+      })}
     </div>
   )
 }
@@ -1520,7 +1530,10 @@ export interface ModelDetailsContentProps {
   showRechargePrice?: boolean
   /** Shown between the model's name and the tabs. */
   notice?: ReactNode
-  /** Keeps the figures of these groups apart. All are merged by default. */
+  /**
+   * Keeps the figures of these groups apart and adds their last 24 hours. All
+   * groups are merged by default.
+   */
   performanceGroups?: string[]
 }
 

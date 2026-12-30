@@ -187,7 +187,7 @@ describe('ModelsPage group notice', () => {
 describe('ModelsPage availability', () => {
   const RATES: Record<string, number> = { cached: 99, welfare: 50 }
 
-  async function openSharedModel(address: string) {
+  async function listSharedModel(address: string) {
     const user = userEvent.setup()
     renderModels(address)
     // As the server answers: one group when asked for it, else all merged.
@@ -207,13 +207,38 @@ describe('ModelsPage availability', () => {
         .filter((group) => !asked || group === asked)
         .map((group) => ({ group, ...figures(RATES[group]), series: [] }))
       const summary = figures(asked ? RATES[asked] : 77)
-      return { data: { success: true, data: { summary, series: [], groups } } }
+      const data = { summary, series: [], groups, window_end: 1_800_000_000 }
+      return { data: { success: true, data } }
     })
-    await user.click(
-      await screen.findByRole('button', { name: 'shared-model' })
-    )
+    const opener = await screen.findByRole('button', { name: 'shared-model' })
+    return { user, opener }
+  }
+
+  async function openSharedModel(address: string) {
+    const { user, opener } = await listSharedModel(address)
+    await user.click(opener)
     return { user, details: within(await screen.findByRole('dialog')) }
   }
+
+  async function availabilityOnTile(address: string) {
+    const { opener } = await listSharedModel(address)
+    const tile = within(opener.closest('[data-slot="card"]') as HTMLElement)
+    const strips = await tile.findAllByRole('img', { name: /^Availability/ })
+    return strips.map((strip) => strip.getAttribute('aria-label'))
+  }
+
+  it('shows the hours of each group on the tile while all are listed', async () => {
+    expect(await availabilityOnTile('/pricing')).toEqual([
+      'Availability (last 24h): 99.00%',
+      'Availability (last 24h): 50.00%',
+    ])
+  })
+
+  it('shows only the hours of the chosen group on the tile', async () => {
+    expect(await availabilityOnTile('/pricing?group=welfare')).toEqual([
+      'Availability (last 24h): 50.00%',
+    ])
+  })
 
   it('gives the figures of the chosen group alone', async () => {
     const { user, details } = await openSharedModel('/pricing?group=welfare')

@@ -21,8 +21,10 @@ import {
 import { useFilters } from '@/features/pricing/hooks/use-filters'
 import { usePricingData } from '@/features/pricing/hooks/use-pricing-data'
 import { getAvailableGroups } from '@/features/pricing/lib/model-helpers'
+import type { PricingModel } from '@/features/pricing/types'
 import { GroupNotice } from '~/components/group-notice'
 import { ModelTile } from '~/components/model-tile'
+import { TileAvailability } from '~/components/tile-availability'
 
 const PAGE_SIZE = 30
 
@@ -48,15 +50,11 @@ export function ModelsPage() {
       ),
     [pricing.usableGroup, pricing.models, filters.groupFilter]
   )
-  // The chosen group, or the only one the model is in. With several to pick
-  // from and none chosen, no single description is about this model.
-  let detailsGroup: string | undefined
-  if (filters.groupFilter !== FILTER_ALL) {
-    detailsGroup = filters.groupFilter
-  } else if (selectedModel) {
-    const available = getAvailableGroups(selectedModel, pricing.usableGroup)
-    if (available.length === 1) detailsGroup = available[0]
-  }
+  const shownGroups = (model: PricingModel): string[] =>
+    filters.groupFilter === FILTER_ALL
+      ? getAvailableGroups(model, pricing.usableGroup)
+      : [filters.groupFilter]
+  const detailsGroups = selectedModel ? shownGroups(selectedModel) : []
   const filterProps = {
     quotaTypeFilter: filters.quotaTypeFilter,
     endpointTypeFilter: filters.endpointTypeFilter,
@@ -109,7 +107,12 @@ export function ModelsPage() {
               model={model}
               priceOptions={listProps}
               onOpen={setSelectedName}
-            />
+            >
+              <TileAvailability
+                modelName={model.model_name}
+                groups={shownGroups(model)}
+              />
+            </ModelTile>
           ))}
         </div>
         {filters.filteredModels.length > visibleCount && (
@@ -200,15 +203,12 @@ export function ModelsPage() {
             usdExchangeRate={pricing.usdExchangeRate}
             tokenUnit={filters.tokenUnit}
             showRechargePrice={filters.showRechargePrice}
-            performanceGroups={
-              detailsGroup
-                ? [detailsGroup]
-                : getAvailableGroups(selectedModel, pricing.usableGroup)
-            }
+            performanceGroups={detailsGroups}
             notice={
-              detailsGroup && (
+              // With several groups, no single description is about this model.
+              detailsGroups.length === 1 && (
                 <GroupNotice
-                  group={detailsGroup}
+                  group={detailsGroups[0]}
                   descriptions={pricing.usableGroup}
                 />
               )
