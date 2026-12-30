@@ -42,7 +42,19 @@ export function UserMenu() {
             </AvatarFallback>
           </Avatar>
           <span className='grid min-w-0 flex-1 text-left leading-tight'>
-            <span className='truncate text-sm font-medium'>{displayName}</span>
+            <span className='flex min-w-0 items-baseline gap-1.5'>
+              <span className='truncate text-sm font-medium'>
+                {displayName}
+              </span>
+              {user && (
+                <span
+                  title={t('User ID')}
+                  className='text-muted-foreground shrink-0 text-xs tabular-nums'
+                >
+                  ID {user.id}
+                </span>
+              )}
+            </span>
             <span className='text-muted-foreground truncate text-xs'>
               {secondaryText}
             </span>
