@@ -36,6 +36,9 @@
 "~^GET /api/user/access_tokens/(catalog|scopes)$" 1;
 "~^(PATCH|DELETE) /api/user/access_tokens/([0-9]+|legacy)$" 1;
 
+# Their own invitation code, and how many people used it
+"~^GET /api/portal/referral$" 1;
+
 # Their API keys
 "~^(GET|POST|PUT) /api/token/?$" 1;
 "~^GET /api/token/(search|auto-groups|[0-9]+)$" 1;

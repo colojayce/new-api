@@ -41,6 +41,21 @@ describe('installInviteCode', () => {
     ])
   })
 
+  it('names the inviter when signing in with Google, but not when binding it', async () => {
+    setInviteCode('Ab3d')
+
+    await api.post('/api/oauth/state', { provider: 'google', intent: 'login' })
+    await api.post('/api/oauth/state', { provider: 'google', intent: 'bind' })
+    setInviteCode('x'.repeat(33))
+    await api.post('/api/oauth/state', { provider: 'google', intent: 'login' })
+
+    expect(sent.map((one) => (one.data as { aff?: string }).aff)).toEqual([
+      'Ab3d',
+      undefined,
+      undefined,
+    ])
+  })
+
   it('adds nothing without a code', async () => {
     await api.post('/api/user/register', { username: 'bob' })
 

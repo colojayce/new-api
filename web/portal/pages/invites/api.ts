@@ -30,11 +30,6 @@ export type NewInvite = {
 
 type Reply<T> = { success: boolean; message?: string; data?: T }
 
-/** After the `#`, the code never reaches a server log. */
-export function inviteLink(portalUrl: string, code: string): string {
-  return `${portalUrl}/sign-up#invite=${code}`
-}
-
 const INVITES_PATH = '/api/portal/admin/invites'
 
 export const INVITES_QUERY_KEY = ['portal-invites']

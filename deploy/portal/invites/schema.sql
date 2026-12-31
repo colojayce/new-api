@@ -33,6 +33,29 @@ create table if not exists portal.claims (
   expires_at timestamptz not null
 );
 
+-- What part of a redeemed amount the administration page suggests as a reward.
+alter table portal.settings add column if not exists reward_percent numeric(5, 2)
+  not null default 5 check (reward_percent between 0 and 100);
+
+-- What administrators decided on codes redeemed by invited people. Who invited
+-- whom is new-api's own users.inviter_id. The balance is new-api's too, so a
+-- reward is "sending" from before new-api is asked until its answer is known.
+create table if not exists portal.rewards (
+  id bigint generated always as identity primary key,
+  inviter_id bigint not null,
+  amount bigint not null check (amount >= 0),
+  status text not null check (status in ('sending', 'granted', 'declined')),
+  admin_id bigint not null,
+  created_at timestamptz not null default now()
+);
+
+-- The primary key keeps a redeemed code from being rewarded twice.
+create table if not exists portal.reward_redemptions (
+  redemption_id bigint primary key,
+  reward_id bigint not null references portal.rewards on delete cascade
+);
+create index if not exists reward_redemptions_reward on portal.reward_redemptions (reward_id);
+
 -- The last word on new accounts with a password. It counts a use in the same
 -- transaction, so a code cannot be spent twice and a failed sign-up spends
 -- nothing.
@@ -46,6 +69,12 @@ begin
   -- with Google have no password: Google's own access policy decides on them.
   if new.role <> 1 or address = '' or new.password = ''
     or not (select invite_only from portal.settings) then
+    return new;
+  end if;
+
+  -- Invited by someone who has an account. new-api looked their code up.
+  if exists (select from public.users where id = new.inviter_id
+    and status = 1 and deleted_at is null) then
     return new;
   end if;
 

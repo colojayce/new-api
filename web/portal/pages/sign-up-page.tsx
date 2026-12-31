@@ -40,9 +40,13 @@ export function SignUpPage() {
 
   return (
     <AuthShell title={t('Create an account')} description={description}>
-      {inviteOnly && signUpOpen && (
+      {signUpOpen && (
         <div className='mb-4 grid gap-2'>
-          <Label htmlFor='invite-code'>{t('Invitation code')}</Label>
+          <Label htmlFor='invite-code'>
+            {inviteOnly
+              ? t('Invitation code')
+              : t('Invitation code (optional)')}
+          </Label>
           <Input
             id='invite-code'
             value={code}
@@ -55,7 +59,11 @@ export function SignUpPage() {
             className='font-mono'
           />
           <p id='invite-code-hint' className='text-muted-foreground text-xs'>
-            {t('Leave this empty if your email address has been invited.')}
+            {inviteOnly
+              ? t(
+                  'From us or from a friend with an account. Leave this empty if your email address has been invited.'
+                )
+              : t('From the friend who invited you.')}
           </p>
         </div>
       )}

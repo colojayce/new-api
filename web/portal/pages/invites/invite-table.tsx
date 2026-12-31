@@ -16,8 +16,9 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { formatTimestampToDate } from '@/lib/format'
+import { inviteLink } from '~/lib/invite-code'
 
-import { inviteLink, INVITES_QUERY_KEY, removeInvite, type Invite } from './api'
+import { INVITES_QUERY_KEY, removeInvite, type Invite } from './api'
 
 type InviteTableProps = {
   invites: Invite[]

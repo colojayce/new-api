@@ -132,11 +132,13 @@ describe('SignUpPage', () => {
     ).toBeEnabled()
   })
 
-  it('asks for no code when anyone can sign up', async () => {
+  it('takes a code but does not need one when anyone can sign up', async () => {
     renderSignUp(OPEN)
 
     await screen.findByLabelText('Username')
-    expect(screen.queryByLabelText('Invitation code')).toBeNull()
+    expect(
+      await screen.findByLabelText('Invitation code (optional)')
+    ).not.toBeRequired()
   })
 
   it('offers no form while sign-up is closed', async () => {

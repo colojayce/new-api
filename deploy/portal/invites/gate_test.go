@@ -26,6 +26,7 @@ type fixture struct {
 	store  *store
 	mu     sync.Mutex
 	mailed []string
+	manage http.HandlerFunc // stands in for changing a balance, when set
 }
 
 // newFixture puts the gate in front of a stand-in for new-api that opens
@@ -40,8 +41,12 @@ func newFixture(t *testing.T) *fixture {
 	require.NoError(t, err)
 	t.Cleanup(db.Close)
 	_, err = db.Exec(ctx, `drop schema if exists portal cascade;
-		drop table if exists users, options;
-		create table users (id bigserial primary key, email text, password text not null, role int);
+		drop table if exists users, options, redemptions;
+		create table users (id bigserial primary key, username text not null default '', email text,
+			password text not null, role int, status bigint not null default 1, quota bigint not null default 0,
+			aff_code varchar(32), inviter_id bigint, deleted_at timestamptz);
+		create table redemptions (id bigserial primary key, name text, status bigint, quota bigint,
+			used_user_id bigint, redeemed_time bigint not null default 0, deleted_at timestamptz);
 		create table options (key text primary key, value text);
 		insert into options values ('EmailVerificationEnabled', 'true')`)
 	require.NoError(t, err)
@@ -84,7 +89,9 @@ func (f *fixture) newAPI(w http.ResponseWriter, r *http.Request) {
 			refuse(w, http.StatusOK, "Verification code is incorrect or has expired")
 			return
 		}
-		if err := f.open(form["email"], "hash", 1); err != nil {
+		_, err := f.store.db.Exec(r.Context(), `insert into users (email, password, role, inviter_id)
+			values ($1, 'hash', 1, coalesce((select id from users where aff_code = nullif($2, '')), 0))`, form["email"], form["aff_code"])
+		if err != nil {
 			refuse(w, http.StatusOK, "failed")
 			return
 		}
@@ -96,7 +103,25 @@ func (f *fixture) newAPI(w http.ResponseWriter, r *http.Request) {
 			answer(w, http.StatusUnauthorized, map[string]any{"success": false})
 			return
 		}
-		answer(w, http.StatusOK, map[string]any{"success": true, "data": map[string]any{"id": 1, "role": role}})
+		answer(w, http.StatusOK, map[string]any{"success": true, "data": map[string]any{"id": 1, "role": role, "aff_code": "Ab3d"}})
+	case "/api/user/manage":
+		if f.manage != nil {
+			f.manage(w, r)
+			return
+		}
+		var form struct {
+			ID     int64  `json:"id"`
+			Action string `json:"action"`
+			Mode   string `json:"mode"`
+			Value  int64  `json:"value"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&form)
+		if r.Header.Get("Authorization") != "Bearer a.root.jwt" || form.Action != "add_quota" || form.Mode != "add" {
+			refuse(w, http.StatusOK, "unexpected")
+			return
+		}
+		_, _ = f.store.db.Exec(r.Context(), "update users set quota = quota + $1 where id = $2", form.Value, form.ID)
+		answer(w, http.StatusOK, map[string]any{"success": true, "message": ""})
 	}
 }
 

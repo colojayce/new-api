@@ -108,6 +108,14 @@ func (s *store) usableCode(ctx context.Context, code string) (id int64, err erro
 	return id, err
 }
 
+// personalCode reports whether a code is the one new-api gave to someone who
+// may still invite.
+func (s *store) personalCode(ctx context.Context, code string) (known bool, err error) {
+	err = s.db.QueryRow(ctx, `select exists (select from users
+		where aff_code = $1 and status = 1 and deleted_at is null)`, code).Scan(&known)
+	return known, err
+}
+
 func (s *store) claim(ctx context.Context, email string, inviteID int64) error {
 	_, err := s.db.Exec(ctx, `insert into portal.claims (email, invite_id, expires_at) values ($1, $2, $3)
 		on conflict (email) do update set invite_id = excluded.invite_id, expires_at = excluded.expires_at`,
@@ -152,8 +160,10 @@ func (s *store) remove(ctx context.Context, id int64) error {
 	return err
 }
 
-func (s *store) setInviteOnly(ctx context.Context, on bool) error {
-	_, err := s.db.Exec(ctx, "update portal.settings set invite_only = $1", on)
+// changeSettings leaves alone what is nil.
+func (s *store) changeSettings(ctx context.Context, inviteOnly *bool, rewardPercent *float64) error {
+	_, err := s.db.Exec(ctx, `update portal.settings set invite_only = coalesce($1, invite_only),
+		reward_percent = coalesce($2::float8::numeric, reward_percent)`, inviteOnly, rewardPercent)
 	return err
 }
 

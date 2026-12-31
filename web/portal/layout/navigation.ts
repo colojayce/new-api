@@ -1,6 +1,7 @@
 import {
   BookOpen,
   Boxes,
+  Gift,
   Info,
   KeyRound,
   LayoutDashboard,
@@ -14,10 +15,11 @@ import {
 type PortalNavItem = { titleKey: string; url: string; icon: LucideIcon }
 type PortalNavGroup = { titleKey: string; items: PortalNavItem[] }
 
-// Portal-only route. Typed as string because link types come from the main
-// entry, which does not have it.
+// Portal-only routes. Typed as string because link types come from the main
+// entry, which does not have them.
 export const GUIDE_PATH: string = '/guide'
 export const ABOUT_PATH = '/about'
+export const REFERRAL_PATH: string = '/referral'
 
 export const PORTAL_NAV_GROUPS: PortalNavGroup[] = [
   {
@@ -39,6 +41,7 @@ export const PORTAL_NAV_GROUPS: PortalNavGroup[] = [
     titleKey: 'Account',
     items: [
       { titleKey: 'Quota', url: '/wallet', icon: Wallet },
+      { titleKey: 'Invite friends', url: REFERRAL_PATH, icon: Gift },
       { titleKey: 'Security & Access', url: '/security', icon: ShieldCheck },
       { titleKey: 'About', url: ABOUT_PATH, icon: Info },
     ],

@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"io"
 	"log"
@@ -32,10 +33,11 @@ type gate struct {
 	store   *store
 	backend *url.URL
 	proxy   *httputil.ReverseProxy
+	client  *http.Client
 }
 
 func newGate(s *store, backend *url.URL) http.Handler {
-	g := &gate{store: s, backend: backend}
+	g := &gate{store: s, backend: backend, client: &http.Client{Timeout: 10 * time.Second}}
 	g.proxy = &httputil.ReverseProxy{Rewrite: g.rewrite}
 
 	mux := http.NewServeMux()
@@ -51,6 +53,10 @@ func newGate(s *store, backend *url.URL) http.Handler {
 	mux.HandleFunc("POST /api/portal/admin/invites", g.admin(g.addInvite))
 	mux.HandleFunc("DELETE /api/portal/admin/invites/{id}", g.admin(g.removeInvite))
 	mux.HandleFunc("PUT /api/portal/admin/settings", g.admin(g.changeSettings))
+	mux.HandleFunc("GET /api/portal/referral", g.signedIn(g.ownReferral))
+	mux.HandleFunc("GET /api/portal/admin/rewards", g.admin(g.listRewards))
+	mux.HandleFunc("POST /api/portal/admin/rewards", g.admin(g.addReward))
+	mux.HandleFunc("PUT /api/portal/admin/rewards/{id}", g.admin(g.settleReward))
 	return mux
 }
 
@@ -99,28 +105,34 @@ const (
 
 // admit decides whether an address may sign up, and with which code. A code is
 // looked at first: a wrong one gets the same answer whether or not the address
-// is on the list.
+// is on the list. The invitation is 0 when the code is that of a person.
 func (g *gate) admit(r *http.Request, email, code string) (admission, int64, error) {
 	inviteOnly, err := g.store.inviteOnly(r.Context())
 	if err != nil {
 		return notInvited, 0, err
 	}
-	if !inviteOnly {
-		return admitted, 0, nil
-	}
-	verified, err := g.store.emailVerified(r.Context())
-	if err != nil {
-		return notInvited, 0, err
-	}
-	if !verified {
-		return unverified, 0, nil
+	if inviteOnly {
+		verified, err := g.store.emailVerified(r.Context())
+		if err != nil {
+			return notInvited, 0, err
+		}
+		if !verified {
+			return unverified, 0, nil
+		}
 	}
 	if code != "" {
 		id, err := g.store.usableCode(r.Context(), code)
-		if err != nil || id == 0 {
+		if err != nil || id != 0 {
+			return admitted, id, err
+		}
+		personal, err := g.store.personalCode(r.Context(), code)
+		if err != nil || !personal {
 			return badCode, 0, err
 		}
-		return admitted, id, nil
+		return admitted, 0, nil
+	}
+	if !inviteOnly {
+		return admitted, 0, nil
 	}
 	invited, err := g.store.emailInvited(r.Context(), email)
 	if err != nil || !invited {
@@ -203,14 +215,15 @@ func (g *gate) register(w http.ResponseWriter, r *http.Request) {
 	}
 	code := strings.TrimSpace(form.InviteCode)
 	form.InviteCode = ""
+	form.AffCode = ""
 	form.Email = normalizeEmail(form.Email)
-	if inviteOnly {
-		if !validEmail(form.Email) {
+	if inviteOnly || code != "" {
+		if inviteOnly && !validEmail(form.Email) {
 			refuse(w, http.StatusOK, msgInvalidEmail)
 			return
 		}
 		result, inviteID, err := g.admit(r, form.Email, code)
-		if err == nil && inviteID != 0 {
+		if err == nil && inviteID != 0 && inviteOnly {
 			err = g.store.claim(r.Context(), form.Email, inviteID)
 		}
 		if err != nil {
@@ -227,6 +240,10 @@ func (g *gate) register(w http.ResponseWriter, r *http.Request) {
 		case notInvited:
 			// Fails in new-api like a mistyped code would, so the list stays private.
 			form.VerificationCode = "-"
+		case admitted:
+			if inviteID == 0 {
+				form.AffCode = code // new-api finds the inviter by it.
+			}
 		}
 	}
 	body, err := json.Marshal(form)
@@ -251,12 +268,16 @@ func (g *gate) signUpRules(w http.ResponseWriter, r *http.Request) {
 
 const roleAdmin = 10
 
-type adminHandler func(w http.ResponseWriter, r *http.Request, adminID int)
+type account struct {
+	ID      int    `json:"id"`
+	Role    int    `json:"role"`
+	AffCode string `json:"aff_code"`
+}
 
-// admin lets a request through when new-api says it comes from a signed-in
-// administrator.
-func (g *gate) admin(next adminHandler) http.HandlerFunc {
-	client := &http.Client{Timeout: 10 * time.Second}
+type accountHandler func(w http.ResponseWriter, r *http.Request, self account)
+
+// signedIn lets a request through when new-api knows the account behind it.
+func (g *gate) signedIn(next accountHandler) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		// Signed-in browsers only: a personal access token can be limited to
 		// some interfaces, and new-api knows no limit for this one.
@@ -265,41 +286,68 @@ func (g *gate) admin(next adminHandler) http.HandlerFunc {
 			answer(w, http.StatusUnauthorized, map[string]any{"success": false, "code": "AUTH_UNAUTHORIZED", "message": "Unauthorized, invalid access token"})
 			return
 		}
-		request, err := http.NewRequestWithContext(r.Context(), http.MethodGet, g.backend.JoinPath("/api/user/self").String(), nil)
-		if err != nil {
-			unavailable(w, "checking an administrator", err)
-			return
-		}
-		request.Header.Set("Authorization", "Bearer "+token)
-		request.Header["X-Forwarded-For"] = r.Header["X-Forwarded-For"]
-		response, err := client.Do(request)
-		if err != nil {
-			unavailable(w, "checking an administrator", err)
-			return
-		}
-		defer response.Body.Close()
-		var self struct {
-			Success bool `json:"success"`
-			Data    struct {
-				ID   int `json:"id"`
-				Role int `json:"role"`
-			} `json:"data"`
-		}
-		err = json.NewDecoder(io.LimitReader(response.Body, 1<<20)).Decode(&self)
-		if response.StatusCode == http.StatusUnauthorized || (err == nil && !self.Success) {
+		var self account
+		status, reply, err := g.ask(r.Context(), r, http.MethodGet, "/api/user/self", nil, &self)
+		if status == http.StatusUnauthorized || (err == nil && !reply.Success) {
 			answer(w, http.StatusUnauthorized, map[string]any{"success": false, "code": "AUTH_UNAUTHORIZED", "message": "Unauthorized, invalid access token"})
 			return
 		}
-		if err != nil || response.StatusCode != http.StatusOK {
-			unavailable(w, "checking an administrator", err)
+		if err != nil || status != http.StatusOK {
+			unavailable(w, "checking an account", err)
 			return
 		}
-		if self.Data.Role < roleAdmin {
+		next(w, r, self)
+	}
+}
+
+type adminHandler func(w http.ResponseWriter, r *http.Request, adminID int)
+
+func (g *gate) admin(next adminHandler) http.HandlerFunc {
+	return g.signedIn(func(w http.ResponseWriter, r *http.Request, self account) {
+		if self.Role < roleAdmin {
 			refuse(w, http.StatusForbidden, "Not available here")
 			return
 		}
-		next(w, r, self.Data.ID)
+		next(w, r, self.ID)
+	})
+}
+
+type reply struct {
+	Success       bool            `json:"success"`
+	Message       string          `json:"message"`
+	MessageKey    string          `json:"message_key,omitempty"`
+	MessageParams json.RawMessage `json:"message_params,omitempty"`
+	Data          json.RawMessage `json:"data"`
+}
+
+// ask calls new-api as the person who sent r. An error means that its answer
+// is not known.
+func (g *gate) ask(ctx context.Context, r *http.Request, method, path string, body, data any) (status int, answered reply, err error) {
+	var content io.Reader
+	if body != nil {
+		raw, err := json.Marshal(body)
+		if err != nil {
+			return 0, answered, err
+		}
+		content = bytes.NewReader(raw)
 	}
+	request, err := http.NewRequestWithContext(ctx, method, g.backend.JoinPath(path).String(), content)
+	if err != nil {
+		return 0, answered, err
+	}
+	request.Header.Set("Authorization", r.Header.Get("Authorization"))
+	request.Header.Set("Content-Type", "application/json")
+	request.Header["X-Forwarded-For"] = r.Header["X-Forwarded-For"]
+	response, err := g.client.Do(request)
+	if err != nil {
+		return 0, answered, err
+	}
+	defer response.Body.Close()
+	err = json.NewDecoder(io.LimitReader(response.Body, 1<<20)).Decode(&answered)
+	if err == nil && answered.Success && data != nil {
+		err = json.Unmarshal(answered.Data, data)
+	}
+	return response.StatusCode, answered, err
 }
 
 func (g *gate) listInvites(w http.ResponseWriter, r *http.Request, _ int) {
@@ -392,16 +440,24 @@ func (g *gate) removeInvite(w http.ResponseWriter, r *http.Request, adminID int)
 
 func (g *gate) changeSettings(w http.ResponseWriter, r *http.Request, adminID int) {
 	var form struct {
-		InviteOnly *bool `json:"invite_only"`
+		InviteOnly    *bool    `json:"invite_only"`
+		RewardPercent *float64 `json:"reward_percent"`
 	}
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBody)).Decode(&form); err != nil || form.InviteOnly == nil {
+	err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBody)).Decode(&form)
+	if err != nil || (form.InviteOnly == nil && form.RewardPercent == nil) ||
+		(form.RewardPercent != nil && (*form.RewardPercent < 0 || *form.RewardPercent > 100)) {
 		refuse(w, http.StatusBadRequest, msgInvalid)
 		return
 	}
-	if err := g.store.setInviteOnly(r.Context(), *form.InviteOnly); err != nil {
+	if err := g.store.changeSettings(r.Context(), form.InviteOnly, form.RewardPercent); err != nil {
 		unavailable(w, "changing the settings", err)
 		return
 	}
-	log.Printf("administrator %d set invite-only to %t", adminID, *form.InviteOnly)
+	if form.InviteOnly != nil {
+		log.Printf("administrator %d set invite-only to %t", adminID, *form.InviteOnly)
+	}
+	if form.RewardPercent != nil {
+		log.Printf("administrator %d set the suggested reward to %g%%", adminID, *form.RewardPercent)
+	}
 	answer(w, http.StatusOK, map[string]any{"success": true})
 }

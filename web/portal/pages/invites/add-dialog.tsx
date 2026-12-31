@@ -10,8 +10,9 @@ import { Label } from '@/components/ui/label'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Textarea } from '@/components/ui/textarea'
 import { Endpoint } from '~/components/endpoint'
+import { inviteLink } from '~/lib/invite-code'
 
-import { addInvite, inviteLink, INVITES_QUERY_KEY } from './api'
+import { addInvite, INVITES_QUERY_KEY } from './api'
 
 const LIFETIMES = [7, 30, 90]
 

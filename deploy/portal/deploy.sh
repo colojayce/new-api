@@ -60,7 +60,7 @@ echo
 echo "启动完成。"
 echo "  门户（同事用）：http://<服务器地址>:${portal_port:-28680}"
 echo "  管理界面：      http://127.0.0.1:${admin_port:-28681}（默认只能在服务器本机打开）"
-echo "  邀请注册：      http://127.0.0.1:${admin_port:-28681}/invites（新建邀请码、添加允许注册的邮箱）"
+echo "  邀请注册：      http://127.0.0.1:${admin_port:-28681}/invites（邀请注册、邀请返利）"
 
 for port in ${host_ports//,/ }; do
   if docker compose exec -T host-ports socat -u OPEN:/dev/null "TCP4:127.0.0.1:$port" 2>/dev/null; then
