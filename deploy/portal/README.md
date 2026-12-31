@@ -287,6 +287,7 @@ PORTAL_API_URL=https://api.example.com
 - `web/src/features/pricing/components/` 里的 `model-details.tsx` 和 `model-details-performance.tsx`：增加可选的 `notice`（显示分组说明）和 `performanceGroups`（性能数据按分组分开，并显示最近 24 小时每小时的可用率），`model-details.tsx` 还有 `highlightedGroup`（标出所选分组的价格）和 `hideEndpoints`（不显示端点，`pricing-table.tsx` 也有），默认不变，只有门户使用。为此新增 `hooks/use-model-performance.ts` 和 `performance-metrics/` 里的 `hourly-availability.tsx`、`hourly.ts`，`performance-metrics/api.ts` 可以只查一个分组。
 - `web/src/features/keys/components/` 里的 `api-keys-table.tsx`、`api-keys-columns.tsx` 和 `api-keys-cells.tsx`：增加 `compact` 选项，让表格更窄，默认关闭，只有门户使用。
 - `web/src/components/language-switcher.tsx`：增加可选的 `languages`，限制可选语言，默认仍是全部，只有门户使用。
+- `web/src/components/notification-popover.tsx`：增加可选的 `headerClassName`，调整标题的样式，默认不变，只有门户使用。
 - 原项目的后端没有修改。管理界面和后端都使用官方镜像 `calciumion/new-api`，不包含上面的修改。
 
 部署和再修改时要遵守：

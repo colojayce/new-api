@@ -62,6 +62,7 @@ interface NotificationPopoverProps {
   announcements: AnnouncementItem[]
   loading: boolean
   className?: string
+  headerClassName?: string
 }
 
 /**
@@ -300,6 +301,7 @@ export function NotificationPopover({
   announcements,
   loading,
   className,
+  headerClassName,
 }: NotificationPopoverProps) {
   const { t } = useTranslation()
   return (
@@ -330,7 +332,7 @@ export function NotificationPopover({
         sideOffset={8}
         className='w-[min(26rem,calc(100vw-1rem))] gap-3 p-3'
       >
-        <PopoverHeader className='gap-1 px-1'>
+        <PopoverHeader className={cn('gap-1 px-1', headerClassName)}>
           <PopoverTitle>{t('System Announcements')}</PopoverTitle>
           <p className='text-muted-foreground text-xs'>
             {t('Latest platform updates and notices')}

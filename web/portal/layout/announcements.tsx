@@ -8,13 +8,21 @@ export function Announcements() {
   return (
     <NotificationPopover
       open={notifications.popoverOpen}
-      onOpenChange={notifications.setPopoverOpen}
+      onOpenChange={(open) => {
+        // What is new comes first; otherwise the tab stays as it was left.
+        if (open && notifications.unreadAnnouncementsCount > 0) {
+          notifications.openPopover('announcements')
+          return
+        }
+        notifications.setPopoverOpen(open)
+      }}
       unreadCount={notifications.unreadCount}
       activeTab={notifications.activeTab}
       onTabChange={notifications.setActiveTab}
       notice={notifications.notice}
       announcements={notifications.announcements}
       loading={notifications.loading}
+      headerClassName='text-center'
     />
   )
 }
