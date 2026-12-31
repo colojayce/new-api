@@ -45,7 +45,7 @@ func (f *fixture) rewardList() map[string]any {
 }
 
 func (f *fixture) pending() int {
-	return len(f.rewardList()["inviters"].([]any)[0].(map[string]any)["pending"].([]any))
+	return len(f.rewardList()["pending"].([]any))
 }
 
 func TestPersonalCodeOpensAnAccountAndBindsTheInviter(t *testing.T) {
@@ -86,20 +86,19 @@ func TestInviterIsTakenFromTheCheckedCodeOnly(t *testing.T) {
 func TestOnlyCodesRedeemedByInvitedPeopleAreListed(t *testing.T) {
 	f := withFriends(t)
 
-	inviters := f.rewardList()["inviters"].([]any)
-	require.Len(t, inviters, 1)
-	ann := inviters[0].(map[string]any)
-	assert.Equal(t, []any{"ann", 2.0, 1500.0, 0.0}, []any{ann["username"], ann["invited"], ann["redeemed"], ann["rewarded"]})
-	var names []string
-	for _, one := range ann["pending"].([]any) {
-		names = append(names, one.(map[string]any)["name"].(string))
+	var listed []string
+	for _, one := range f.rewardList()["pending"].([]any) {
+		code := one.(map[string]any)
+		listed = append(listed, fmt.Sprint(code["name"], " ", code["amount"], ": ",
+			code["inviter_username"], code["inviter_id"], " invited ", code["username"], code["user_id"]))
 	}
-	assert.ElementsMatch(t, []string{"May", "June"}, names, "also one cleared from new-api's list")
+	assert.ElementsMatch(t, []string{"May 1000: ann1 invited bob2", "June 500: ann1 invited cat3"}, listed,
+		"also one cleared from new-api's list")
 }
 
 func TestRewardIsAddedOnce(t *testing.T) {
 	f := withFriends(t)
-	body := `{"inviter_id":1,"redemptions":[1,2],"amount":75}`
+	body := `{"redemption_id":1,"amount":75}`
 
 	var wait sync.WaitGroup
 	for range 8 {
@@ -108,8 +107,11 @@ func TestRewardIsAddedOnce(t *testing.T) {
 	wait.Wait()
 
 	assert.EqualValues(t, 75, f.number("select quota from users where id = 1"))
-	assert.Equal(t, 0, f.pending())
+	assert.Equal(t, 1, f.pending(), "the other code is still to be decided on")
 	assert.Equal(t, msgHandled, f.reward(body)["message"])
+	done := f.rewardList()["rewards"].([]any)[0].(map[string]any)
+	assert.Equal(t, []any{"ann", 1.0, "bob", 2.0, 1000.0, 75.0, "granted"}, []any{done["inviter_username"], done["inviter_id"],
+		done["username"], done["user_id"], done["redeemed"], done["amount"], done["status"]})
 	_, own := f.call("GET", "/api/portal/referral", "", "a.user.jwt")
 	assert.Equal(t, map[string]any{"code": "Ab3d", "invited": 2.0, "rewarded": 75.0}, own["data"])
 }
@@ -118,12 +120,12 @@ func TestRewardsThatMakeNoSenseChangeNothing(t *testing.T) {
 	f := withFriends(t)
 
 	for body, message := range map[string]string{
-		`{"inviter_id":1,"redemptions":[1],"amount":1001}`:  msgTooMuch,
-		`{"inviter_id":1,"redemptions":[1,3],"amount":10}`:  msgHandled, // dan came alone
-		`{"inviter_id":2,"redemptions":[1],"amount":10}`:    msgHandled, // not bob's friend
-		`{"inviter_id":1,"redemptions":[1,99],"amount":10}`: msgHandled,
-		`{"inviter_id":1,"redemptions":[1],"amount":-10}`:   msgInvalid,
-		`{"inviter_id":1,"redemptions":[],"amount":10}`:     msgInvalid,
+		`{"redemption_id":1,"amount":1001}`: msgTooMuch,
+		`{"redemption_id":3,"amount":10}`:   msgHandled, // dan came alone
+		`{"redemption_id":4,"amount":10}`:   msgHandled, // not used yet
+		`{"redemption_id":99,"amount":10}`:  msgHandled,
+		`{"redemption_id":1,"amount":-10}`:  msgInvalid,
+		`{"amount":10}`:                     msgInvalid,
 	} {
 		assert.Equal(t, message, f.reward(body)["message"], body)
 	}
@@ -138,12 +140,12 @@ func TestRefusedRewardCanBeTriedAgain(t *testing.T) {
 		func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusTooManyRequests) },
 	} {
 		f.manage = refusal
-		assert.Equal(t, false, f.reward(`{"inviter_id":1,"redemptions":[1],"amount":50}`)["success"])
+		assert.Equal(t, false, f.reward(`{"redemption_id":1,"amount":50}`)["success"])
 		assert.Equal(t, 2, f.pending())
 	}
 
 	f.manage = nil
-	assert.Equal(t, true, f.reward(`{"inviter_id":1,"redemptions":[1],"amount":50}`)["success"])
+	assert.Equal(t, true, f.reward(`{"redemption_id":1,"amount":50}`)["success"])
 }
 
 // new-api may have added the balance and failed to say so.
@@ -157,7 +159,7 @@ func TestUnclearRewardWaitsForAnAdministrator(t *testing.T) {
 				return reply["message"]
 			}
 
-			assert.Equal(t, msgUnclear, f.reward(`{"inviter_id":1,"redemptions":[1],"amount":50}`)["message"])
+			assert.Equal(t, msgUnclear, f.reward(`{"redemption_id":1,"amount":50}`)["message"])
 			assert.Equal(t, 1, f.pending(), "it is not offered again meanwhile")
 			assert.Equal(t, msgStillBusy, settle())
 			f.exec("update portal.rewards set created_at = now() - interval '2 minutes'")
@@ -170,8 +172,8 @@ func TestUnclearRewardWaitsForAnAdministrator(t *testing.T) {
 
 func TestDeclinedRewardCanBeTakenBackButAGrantedOneCannot(t *testing.T) {
 	f := withFriends(t)
-	assert.Equal(t, true, f.reward(`{"inviter_id":1,"redemptions":[1],"amount":0}`)["success"])
-	assert.Equal(t, true, f.reward(`{"inviter_id":1,"redemptions":[2],"amount":25}`)["success"])
+	assert.Equal(t, true, f.reward(`{"redemption_id":1,"amount":0}`)["success"])
+	assert.Equal(t, true, f.reward(`{"redemption_id":2,"amount":25}`)["success"])
 	assert.Equal(t, 0, f.pending())
 
 	_, declined := f.call("PUT", "/api/portal/admin/rewards/1", `{"added":false}`, "a.root.jwt")
@@ -190,7 +192,7 @@ func TestOnlySignedInAdministratorsSeeAndGiveRewards(t *testing.T) {
 		for token, want := range map[string]int{
 			"a.user.jwt": http.StatusForbidden, "a.stale.jwt": http.StatusUnauthorized, "personal-access-token": http.StatusUnauthorized, "": http.StatusUnauthorized,
 		} {
-			status, _ := f.call(method, path, `{"inviter_id":1,"redemptions":[1],"amount":50}`, token)
+			status, _ := f.call(method, path, `{"redemption_id":1,"amount":50}`, token)
 			assert.Equal(t, want, status, request+" "+token)
 		}
 	}

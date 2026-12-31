@@ -40,21 +40,16 @@ alter table portal.settings add column if not exists reward_percent numeric(5, 2
 -- What administrators decided on codes redeemed by invited people. Who invited
 -- whom is new-api's own users.inviter_id. The balance is new-api's too, so a
 -- reward is "sending" from before new-api is asked until its answer is known.
+-- Each redeemed code is decided on once.
 create table if not exists portal.rewards (
   id bigint generated always as identity primary key,
+  redemption_id bigint not null unique,
   inviter_id bigint not null,
   amount bigint not null check (amount >= 0),
   status text not null check (status in ('sending', 'granted', 'declined')),
   admin_id bigint not null,
   created_at timestamptz not null default now()
 );
-
--- The primary key keeps a redeemed code from being rewarded twice.
-create table if not exists portal.reward_redemptions (
-  redemption_id bigint primary key,
-  reward_id bigint not null references portal.rewards on delete cascade
-);
-create index if not exists reward_redemptions_reward on portal.reward_redemptions (reward_id);
 
 -- The last word on new accounts with a password. It counts a use in the same
 -- transaction, so a code cannot be spent twice and a failed sign-up spends

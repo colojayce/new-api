@@ -9,29 +9,22 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '@/lib/api'
 import { InvitesPage } from '~/pages/invites'
 
-const code = (id: number, username: string, amount: number) => ({
+// At 500,000 to the dollar.
+const code = (id: number, username: string, dollars: number) => ({
   id,
-  user_id: id,
-  username,
   name: `Code ${id}`,
-  amount,
+  amount: dollars * 500_000,
   redeemed_at: 1_800_000_000,
+  user_id: id + 20,
+  username,
+  inviter_id: 5,
+  inviter_username: 'ann',
+  inviter_active: true,
 })
 
 const REWARDS = {
   percent: 10,
-  inviters: [
-    {
-      id: 5,
-      username: 'ann',
-      active: true,
-      invited: 2,
-      redeemed: 15_000_000,
-      rewarded: 0,
-      // $10 and $20 at 500,000 to the dollar.
-      pending: [code(1, 'bob', 5_000_000), code(2, 'cat', 10_000_000)],
-    },
-  ],
+  pending: [code(1, 'bob', 10), code(2, 'cat', 20)],
   rewards: [] as unknown[],
 }
 
@@ -60,26 +53,34 @@ beforeEach(async () => {
 })
 
 describe('Rewards', () => {
-  it('fills in the suggested share of the ticked codes and adds it', async () => {
+  it('lists each code with who invited whom, by name and ID', async () => {
+    await openRewards()
+
+    const row = (await screen.findByText('cat')).closest('tr')
+    expect(row).toHaveTextContent('ann ID 5')
+    expect(row).toHaveTextContent('cat ID 22')
+    expect(row).toHaveTextContent('$20')
+  })
+
+  it('fills in the suggested share of one code and adds it', async () => {
     const post = vi
       .spyOn(api, 'post')
       .mockResolvedValue({ data: { success: true } })
     const user = await openRewards()
 
-    await user.click(await screen.findByRole('button', { name: 'Review: ann' }))
+    await user.click(
+      await screen.findByRole('button', { name: /^Review: cat/ })
+    )
     const dialog = within(await screen.findByRole('dialog'))
-    expect(dialog.getByLabelText('Reward')).toHaveValue(3)
-    await user.click(dialog.getByRole('checkbox', { name: /cat/ }))
-    expect(dialog.getByLabelText('Reward')).toHaveValue(1)
+    expect(dialog.getByLabelText('Reward')).toHaveValue(2)
     await user.click(
       dialog.getByRole('button', { name: /^Add .* to the balance$/ })
     )
 
     await vi.waitFor(() =>
       expect(post).toHaveBeenCalledWith('/api/portal/admin/rewards', {
-        inviter_id: 5,
-        redemptions: [1],
-        amount: 500_000,
+        redemption_id: 2,
+        amount: 1_000_000,
       })
     )
   })
@@ -87,11 +88,13 @@ describe('Rewards', () => {
   it('does not offer to add more than was redeemed', async () => {
     const user = await openRewards()
 
-    await user.click(await screen.findByRole('button', { name: 'Review: ann' }))
+    await user.click(
+      await screen.findByRole('button', { name: /^Review: bob/ })
+    )
     const dialog = within(await screen.findByRole('dialog'))
     const field = dialog.getByLabelText('Reward')
     await user.clear(field)
-    await user.type(field, '31')
+    await user.type(field, '11')
 
     expect(
       dialog.getByRole('button', { name: /^Add .* to the balance$/ })
@@ -104,14 +107,16 @@ describe('Rewards', () => {
       .mockResolvedValue({ data: { success: true } })
     const user = await openRewards()
 
-    await user.click(await screen.findByRole('button', { name: 'Review: ann' }))
+    await user.click(
+      await screen.findByRole('button', { name: /^Review: bob/ })
+    )
     await user.click(await screen.findByRole('button', { name: 'No reward' }))
 
     await vi.waitFor(() =>
-      expect(post).toHaveBeenCalledWith(
-        '/api/portal/admin/rewards',
-        expect.objectContaining({ redemptions: [1, 2], amount: 0 })
-      )
+      expect(post).toHaveBeenCalledWith('/api/portal/admin/rewards', {
+        redemption_id: 1,
+        amount: 0,
+      })
     )
   })
 
@@ -124,10 +129,11 @@ describe('Rewards', () => {
         {
           id: 9,
           inviter_id: 5,
-          username: 'ann',
+          inviter_username: 'ann',
+          user_id: 21,
+          username: 'bob',
           amount: 500_000,
           status: 'sending',
-          codes: 1,
           redeemed: 5_000_000,
           created_at: '2026-12-30T10:00:00Z',
         },
@@ -143,11 +149,9 @@ describe('Rewards', () => {
     )
   })
 
-  it('says so when nobody has invited anyone', async () => {
-    await openRewards({ inviters: [] })
+  it('says so when there is nothing to review', async () => {
+    await openRewards({ pending: [] })
 
-    expect(
-      await screen.findByText('Nobody has invited anyone yet')
-    ).toBeVisible()
+    expect(await screen.findByText('Nothing to review')).toBeVisible()
   })
 })

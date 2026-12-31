@@ -5,7 +5,6 @@ import { toast } from 'sonner'
 
 import { Dialog } from '@/components/dialog'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -15,10 +14,11 @@ import {
   quotaUnitsToEditableAmount,
 } from '@/lib/format'
 
-import { addReward, REWARDS_QUERY_KEY, type Inviter } from './rewards-api'
+import { Person } from './person'
+import { addReward, REWARDS_QUERY_KEY, type Redemption } from './rewards-api'
 
 type ReviewDialogProps = {
-  inviter: Inviter
+  redemption: Redemption
   percent: number
   onClose: () => void
 }
@@ -26,34 +26,25 @@ type ReviewDialogProps = {
 export function ReviewDialog(props: ReviewDialogProps) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
-  const { inviter } = props
-  const [chosen, setChosen] = useState(
-    () => new Set(inviter.pending.map((one) => one.id))
+  const { redemption } = props
+  const [typed, setTyped] = useState(() =>
+    String(
+      quotaUnitsToEditableAmount(
+        Math.floor((redemption.amount * props.percent) / 100)
+      )
+    )
   )
-  // Follows the chosen codes until it is typed over.
-  const [typed, setTyped] = useState<string | null>(null)
-
-  const redeemed = inviter.pending
-    .filter((one) => chosen.has(one.id))
-    .reduce((sum, one) => sum + one.amount, 0)
-  const suggested = quotaUnitsToEditableAmount(
-    Math.floor((redeemed * props.percent) / 100)
-  )
-  const amount = parseQuotaFromDollars(Number(typed ?? suggested))
+  const amount = parseQuotaFromDollars(Number(typed))
 
   const decide = useMutation({
     mutationFn: (reward: number) =>
-      addReward({
-        inviter_id: inviter.id,
-        redemptions: [...chosen],
-        amount: reward,
-      }),
+      addReward({ redemption_id: redemption.id, amount: reward }),
     onSuccess: (_data, reward) =>
       toast.success(
         reward > 0
           ? t('{{amount}} added to the balance of {{name}}', {
               amount: formatQuota(reward),
-              name: inviter.username,
+              name: redemption.inviter_username,
             })
           : t('Marked as not rewarded')
       ),
@@ -68,16 +59,13 @@ export function ReviewDialog(props: ReviewDialogProps) {
     <Dialog
       open
       onOpenChange={(open) => !open && !decide.isPending && props.onClose()}
-      title={t('Reward {{name}}', { name: inviter.username })}
-      description={t(
-        'Codes redeemed by the people they invited. Untick what you want to decide on later.'
-      )}
-      contentClassName='sm:max-w-lg'
+      title={t('Review the reward')}
+      contentClassName='sm:max-w-md'
       footer={
         <>
           <Button
             variant='outline'
-            disabled={decide.isPending || chosen.size === 0}
+            disabled={decide.isPending}
             onClick={() => decide.mutate(0)}
           >
             {t('No reward')}
@@ -85,7 +73,9 @@ export function ReviewDialog(props: ReviewDialogProps) {
           <Button
             type='submit'
             form='review-reward'
-            disabled={decide.isPending || amount <= 0 || amount > redeemed}
+            disabled={
+              decide.isPending || amount <= 0 || amount > redemption.amount
+            }
           >
             {t('Add {{amount}} to the balance', {
               amount: formatQuota(amount),
@@ -102,31 +92,27 @@ export function ReviewDialog(props: ReviewDialogProps) {
           decide.mutate(amount)
         }}
       >
-        <ul className='max-h-72 divide-y overflow-y-auto rounded-lg border'>
-          {inviter.pending.map((one) => (
-            <li key={one.id}>
-              <Label className='flex items-center gap-3 px-3 py-2.5 font-normal'>
-                <Checkbox
-                  checked={chosen.has(one.id)}
-                  onCheckedChange={(on) => {
-                    const next = new Set(chosen)
-                    if (on) next.add(one.id)
-                    else next.delete(one.id)
-                    setChosen(next)
-                  }}
-                />
-                <span className='grid min-w-0 flex-1 gap-0.5'>
-                  <span className='truncate font-medium'>{one.username}</span>
-                  <span className='text-muted-foreground truncate text-xs'>
-                    {formatTimestampToDate(one.redeemed_at)}
-                    {one.name && ` · ${one.name}`}
-                  </span>
-                </span>
-                <span className='tabular-nums'>{formatQuota(one.amount)}</span>
-              </Label>
-            </li>
-          ))}
-        </ul>
+        <dl className='[&_dt]:text-muted-foreground grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 text-sm'>
+          <dt>{t('Inviter')}</dt>
+          <dd>
+            <Person
+              name={redemption.inviter_username}
+              id={redemption.inviter_id}
+            />
+          </dd>
+          <dt>{t('Invited person')}</dt>
+          <dd>
+            <Person name={redemption.username} id={redemption.user_id} />
+          </dd>
+          <dt>{t('Redeemed')}</dt>
+          <dd className='break-words'>
+            {formatQuota(redemption.amount)}
+            <span className='text-muted-foreground'>
+              {redemption.name && ` · ${redemption.name}`}
+              {` · ${formatTimestampToDate(redemption.redeemed_at)}`}
+            </span>
+          </dd>
+        </dl>
         <div className='grid gap-2'>
           <Label htmlFor='reward-amount'>{t('Reward')}</Label>
           <Input
@@ -135,14 +121,17 @@ export function ReviewDialog(props: ReviewDialogProps) {
             min={0}
             step='any'
             required
-            value={typed ?? String(suggested)}
+            value={typed}
             onChange={(event) => setTyped(event.target.value)}
             aria-describedby='reward-amount-hint'
           />
           <p id='reward-amount-hint' className='text-muted-foreground text-xs'>
             {t(
               '{{percent}}% of {{amount}} is filled in. It cannot be more than what was redeemed.',
-              { percent: props.percent, amount: formatQuota(redeemed) }
+              {
+                percent: props.percent,
+                amount: formatQuota(redemption.amount),
+              }
             )}
           </p>
         </div>

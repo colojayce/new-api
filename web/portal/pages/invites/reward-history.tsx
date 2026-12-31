@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/table'
 import { formatQuota, formatTimestampToDate } from '@/lib/format'
 
+import { Person } from './person'
 import { REWARDS_QUERY_KEY, settleReward, type Reward } from './rewards-api'
 
 export function RewardHistory(props: { rewards: Reward[] }) {
@@ -30,6 +31,7 @@ export function RewardHistory(props: { rewards: Reward[] }) {
         <TableRow>
           <TableHead>{t('Time')}</TableHead>
           <TableHead>{t('Inviter')}</TableHead>
+          <TableHead>{t('Invited person')}</TableHead>
           <TableHead>{t('Redeemed')}</TableHead>
           <TableHead>{t('Reward')}</TableHead>
           <TableHead className='w-0' />
@@ -44,14 +46,14 @@ export function RewardHistory(props: { rewards: Reward[] }) {
                 'milliseconds'
               )}
             </TableCell>
-            <TableCell className='font-medium'>
-              {reward.username || `ID ${reward.inviter_id}`}
+            <TableCell>
+              <Person name={reward.inviter_username} id={reward.inviter_id} />
+            </TableCell>
+            <TableCell>
+              <Person name={reward.username} id={reward.user_id} />
             </TableCell>
             <TableCell className='tabular-nums'>
-              {t('{{amount}} in {{count}} codes', {
-                amount: formatQuota(reward.redeemed),
-                count: reward.codes,
-              })}
+              {formatQuota(reward.redeemed)}
             </TableCell>
             <TableCell className='tabular-nums'>
               {reward.status === 'declined' ? (

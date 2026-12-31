@@ -20,24 +20,22 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { formatQuota } from '@/lib/format'
+import { formatQuota, formatTimestampToDate } from '@/lib/format'
 
+import { Person } from './person'
 import { ReviewDialog } from './review-dialog'
 import { RewardHistory } from './reward-history'
 import {
   getRewards,
   REWARDS_QUERY_KEY,
   setRewardPercent,
-  type Inviter,
+  type Redemption,
 } from './rewards-api'
-
-const totalOf = (inviter: Inviter): number =>
-  inviter.pending.reduce((sum, one) => sum + one.amount, 0)
 
 /** What invited people redeemed, for administrators to reward by hand. */
 export function Rewards() {
   const { t } = useTranslation()
-  const [reviewing, setReviewing] = useState<Inviter | null>(null)
+  const [reviewing, setReviewing] = useState<Redemption | null>(null)
   const { data, isPending, refetch } = useQuery({
     queryKey: REWARDS_QUERY_KEY,
     queryFn: getRewards,
@@ -64,59 +62,53 @@ export function Rewards() {
       </Card>
       <Card>
         <CardContent>
-          {data.inviters.length > 0 ? (
+          <h2 className='mb-3 font-semibold'>
+            {t('To review')}
+            {data.pending.length > 0 && ` (${data.pending.length})`}
+          </h2>
+          {data.pending.length > 0 ? (
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>{t('Inviter')}</TableHead>
-                  <TableHead>{t('People invited')}</TableHead>
-                  <TableHead>{t('They redeemed')}</TableHead>
-                  <TableHead>{t('Rewarded')}</TableHead>
-                  <TableHead>{t('To review')}</TableHead>
+                  <TableHead>{t('Invited person')}</TableHead>
+                  <TableHead>{t('Redeemed')}</TableHead>
+                  <TableHead>{t('Redemption Code')}</TableHead>
+                  <TableHead>{t('Time')}</TableHead>
                   <TableHead className='w-0' />
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {data.inviters.map((inviter) => (
-                  <TableRow key={inviter.id}>
-                    <TableCell className='font-medium'>
-                      {inviter.username}{' '}
-                      <span className='text-muted-foreground text-xs font-normal'>
-                        ID {inviter.id}
-                      </span>
-                      {!inviter.active && (
+                {data.pending.map((one) => (
+                  <TableRow key={one.id}>
+                    <TableCell>
+                      <Person name={one.inviter_username} id={one.inviter_id} />
+                      {!one.inviter_active && (
                         <Badge variant='secondary' className='ml-2'>
                           {t('Disabled')}
                         </Badge>
                       )}
                     </TableCell>
-                    <TableCell className='tabular-nums'>
-                      {inviter.invited}
+                    <TableCell>
+                      <Person name={one.username} id={one.user_id} />
                     </TableCell>
                     <TableCell className='tabular-nums'>
-                      {formatQuota(inviter.redeemed)}
+                      {formatQuota(one.amount)}
                     </TableCell>
-                    <TableCell className='tabular-nums'>
-                      {formatQuota(inviter.rewarded)}
+                    <TableCell className='text-muted-foreground max-w-40 truncate'>
+                      {one.name || '—'}
                     </TableCell>
-                    <TableCell className='tabular-nums'>
-                      {inviter.pending.length > 0
-                        ? t('{{amount}} in {{count}} codes', {
-                            amount: formatQuota(totalOf(inviter)),
-                            count: inviter.pending.length,
-                          })
-                        : '—'}
+                    <TableCell className='text-muted-foreground tabular-nums'>
+                      {formatTimestampToDate(one.redeemed_at)}
                     </TableCell>
                     <TableCell>
-                      {inviter.pending.length > 0 && (
-                        <Button
-                          size='sm'
-                          aria-label={`${t('Review')}: ${inviter.username}`}
-                          onClick={() => setReviewing(inviter)}
-                        >
-                          {t('Review')}
-                        </Button>
-                      )}
+                      <Button
+                        size='sm'
+                        aria-label={`${t('Review')}: ${one.username} ${formatQuota(one.amount)}`}
+                        onClick={() => setReviewing(one)}
+                      >
+                        {t('Review')}
+                      </Button>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -125,9 +117,9 @@ export function Rewards() {
           ) : (
             <EmptyState
               icon={UsersRound}
-              title={t('Nobody has invited anyone yet')}
+              title={t('Nothing to review')}
               description={t(
-                'People find their own code under Invite friends in the portal.'
+                'When someone who was invited redeems a code, it is listed here.'
               )}
             />
           )}
@@ -143,7 +135,7 @@ export function Rewards() {
       )}
       {reviewing && (
         <ReviewDialog
-          inviter={reviewing}
+          redemption={reviewing}
           percent={data.percent}
           onClose={() => setReviewing(null)}
         />

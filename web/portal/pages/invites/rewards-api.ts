@@ -1,42 +1,37 @@
 import { api } from '@/lib/api'
 import { requireServerSuccess } from '@/lib/server-error-message'
 
+/** Redeemed by someone who was invited, and not decided on yet. */
 export type Redemption = {
   id: number
-  user_id: number
-  username: string
   /** What the administrator called the code. */
   name: string
   amount: number
   redeemed_at: number
-}
-
-export type Inviter = {
-  id: number
+  user_id: number
   username: string
-  active: boolean
-  invited: number
-  redeemed: number
-  rewarded: number
-  /** Redeemed by those they invited, and not decided on yet. */
-  pending: Redemption[]
+  inviter_id: number
+  inviter_username: string
+  inviter_active: boolean
 }
 
 export type Reward = {
   id: number
-  inviter_id: number
-  username: string
   amount: number
   /** `sending` when it is not known whether the balance was added. */
   status: 'sending' | 'granted' | 'declined'
-  codes: number
-  redeemed: number
   created_at: string
+  inviter_id: number
+  inviter_username: string
+  /** 0 once the account has been erased. */
+  user_id: number
+  username: string
+  redeemed: number
 }
 
 export type RewardList = {
   percent: number
-  inviters: Inviter[]
+  pending: Redemption[]
   rewards: Reward[]
 }
 
@@ -53,8 +48,7 @@ export async function getRewards(): Promise<RewardList | undefined> {
 
 /** Adds the amount to the inviter's balance. An amount of 0 declines. */
 export async function addReward(reward: {
-  inviter_id: number
-  redemptions: number[]
+  redemption_id: number
   amount: number
 }): Promise<void> {
   const { data } = await api.post<Reply<never>>(REWARDS_PATH, reward)
