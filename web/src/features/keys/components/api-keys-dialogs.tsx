@@ -16,12 +16,17 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import type { ReactNode } from 'react'
+
 import { ApiKeysDeleteDialog } from './api-keys-delete-dialog'
 import { ApiKeysMutateDrawer } from './api-keys-mutate-drawer'
 import { useApiKeys } from './api-keys-provider'
 import { CCSwitchDialog } from './dialogs/cc-switch-dialog'
 
-export function ApiKeysDialogs() {
+export function ApiKeysDialogs(props: {
+  /** Shown under the form's title, for the group that is chosen in it. */
+  renderGroupNotice?: (group: string) => ReactNode
+}) {
   const { open, setOpen, currentRow, resolvedKey } = useApiKeys()
 
   return (
@@ -30,6 +35,7 @@ export function ApiKeysDialogs() {
         open={open === 'create' || open === 'update'}
         onOpenChange={(isOpen) => !isOpen && setOpen(null)}
         currentRow={open === 'update' ? currentRow || undefined : undefined}
+        renderGroupNotice={props.renderGroupNotice}
       />
       <ApiKeysDeleteDialog />
       <CCSwitchDialog

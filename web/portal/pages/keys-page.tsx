@@ -16,6 +16,7 @@ import {
 } from '@/features/keys/components/api-keys-provider'
 import { ApiKeysTable } from '@/features/keys/components/api-keys-table'
 import { ClientEndpoints } from '~/components/client-endpoints'
+import { OwnGroupNotice } from '~/components/own-group-notice'
 
 export function KeysPage() {
   const { t } = useTranslation()
@@ -31,7 +32,9 @@ export function KeysPage() {
           <ApiKeysTable compact />
         </SectionPageLayout.Content>
       </SectionPageLayout>
-      <ApiKeysDialogs />
+      <ApiKeysDialogs
+        renderGroupNotice={(group) => <OwnGroupNotice keyGroup={group} />}
+      />
     </ApiKeysProvider>
   )
 }

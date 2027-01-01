@@ -19,7 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronDown, KeyRound, Settings2, WalletCards } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useForm, type SubmitErrorHandler } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -99,12 +99,14 @@ type ApiKeyMutateDrawerProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
   currentRow?: ApiKey
+  renderGroupNotice?: (group: string) => ReactNode
 }
 
 export function ApiKeysMutateDrawer({
   open,
   onOpenChange,
   currentRow,
+  renderGroupNotice,
 }: ApiKeyMutateDrawerProps) {
   const { t } = useTranslation()
   const isUpdate = !!currentRow
@@ -388,6 +390,8 @@ export function ApiKeysMutateDrawer({
               ? t('Update the API key by providing necessary info.')
               : t('Add a new API key by providing necessary info.')}
           </SheetDescription>
+          {isFormInitialized &&
+            renderGroupNotice?.(selectedGroup ?? DEFAULT_GROUP)}
         </SheetHeader>
         <Form {...form}>
           <form

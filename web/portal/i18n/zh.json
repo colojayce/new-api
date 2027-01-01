@@ -198,5 +198,7 @@
   "When someone who was invited redeems a code, it is listed here.": "被邀请的人兑换余额后，会出现在这里。",
   "Review the reward": "审核返利",
   "This has been handled already. The list is up to date again.": "这一笔已经处理过了，列表已刷新。",
-  "Timeline": "公告"
+  "Timeline": "公告",
+  "The default group has no models": "默认分组里没有模型",
+  "Under \"{{field}}\" below, choose the group of the model you want. Otherwise this key cannot use any model.": "请在下面的“{{field}}”里选择要用的模型所在的分组，否则这个密钥用不了任何模型。"
 }

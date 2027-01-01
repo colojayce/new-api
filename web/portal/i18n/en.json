@@ -198,5 +198,7 @@
   "When someone who was invited redeems a code, it is listed here.": "When someone who was invited redeems a code, it is listed here.",
   "Review the reward": "Review the reward",
   "This has been handled already. The list is up to date again.": "This has been handled already. The list is up to date again.",
-  "Timeline": "Announcements"
+  "Timeline": "Announcements",
+  "The default group has no models": "The default group has no models",
+  "Under \"{{field}}\" below, choose the group of the model you want. Otherwise this key cannot use any model.": "Under \"{{field}}\" below, choose the group of the model you want. Otherwise this key cannot use any model."
 }
