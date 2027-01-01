@@ -18,13 +18,8 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { createFileRoute } from '@tanstack/react-router'
 
-import { Main } from '@/components/layout'
-import { Playground } from '@/features/playground'
+import { PlaygroundPage } from '~/pages/playground-page'
 
 export const Route = createFileRoute('/_authenticated/playground/')({
-  component: () => (
-    <Main className='portal-playground p-0'>
-      <Playground />
-    </Main>
-  ),
+  component: PlaygroundPage,
 })

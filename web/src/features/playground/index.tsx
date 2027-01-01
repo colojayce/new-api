@@ -25,7 +25,12 @@ import {
   usePlaygroundState,
 } from './hooks'
 
-export function Playground() {
+type PlaygroundProps = {
+  /** When given, other groups are left out. "auto" always stays. */
+  groupsWithModels?: ReadonlySet<string>
+}
+
+export function Playground(props: PlaygroundProps) {
   const {
     config,
     parameterEnabled,
@@ -69,6 +74,7 @@ export function Playground() {
   const { isLoadingModels } = usePlaygroundOptions({
     currentGroup: config.group,
     currentModel: config.model,
+    groupsWithModels: props.groupsWithModels,
     setGroups,
     setModels,
     updateConfig,

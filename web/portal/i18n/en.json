@@ -24,6 +24,7 @@
   "Copy {{name}}": "Copy {{name}}",
   "Models could not be loaded": "Models could not be loaded",
   "Playground": "Playground",
+  "Test a model with a starter prompt, or write your own request below.": "No API key needed. Each message is paid from your balance at the price of the chosen group.",
   "Start a playground chat": "Start a playground chat",
   "No usage in the last 7 days": "No usage in the last 7 days",
   "Your daily usage will be charted here after the first call.": "Your daily usage will be charted here after the first call.",

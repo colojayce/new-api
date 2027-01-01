@@ -192,7 +192,7 @@ ADMIN_PORT=28691
 
 门户只转发它自己用到的账号接口，清单在 `nginx/portal-api.map`，其余一律拒绝，包括后端以后新增的接口。升级后如果门户某个功能提示 `Not available here`，就是这个清单需要补一行。模型调用不受影响。
 
-模型调用只开放 `/v1`，包括 OpenAI 格式、Claude Code 用的 `/v1/messages` 和 Codex 用的 `/v1/responses`。Gemini 格式（`/v1beta`）、Midjourney（`/mj`）、`/pg` 和 `/dashboard/billing` 返回 404。要重新开放，修改 `nginx/snippets/portal.conf`。
+模型调用只开放 `/v1`，包括 OpenAI 格式、Claude Code 用的 `/v1/messages` 和 Codex 用的 `/v1/responses`。门户的“在线测试”另外用到 `/pg/chat/completions`，只放行 POST：要登录，不需要 API 密钥，按所选分组的价格从用户余额扣费，密钥上的额度和模型限制对它无效。Gemini 格式（`/v1beta`）、Midjourney（`/mj`）、`/pg` 下的其他地址和 `/dashboard/billing` 返回 404。要重新开放，修改 `nginx/snippets/portal.conf`。
 
 ## 日常操作
 

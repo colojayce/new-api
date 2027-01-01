@@ -24,6 +24,7 @@
   "Copy {{name}}": "复制{{name}}",
   "Models could not be loaded": "模型加载失败",
   "Playground": "在线测试",
+  "Test a model with a starter prompt, or write your own request below.": "不需要 API 密钥。每次对话按所选分组的价格从余额扣费。",
   "Start a playground chat": "开始一次测试对话",
   "No usage in the last 7 days": "近 7 天没有用量",
   "Your daily usage will be charted here after the first call.": "完成第一次调用后，这里会显示每日用量。",

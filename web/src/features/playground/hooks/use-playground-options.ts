@@ -53,6 +53,7 @@ import type { GroupOption, ModelOption, PlaygroundConfig } from '../types'
 type UsePlaygroundOptionsParams = {
   currentGroup: string
   currentModel: string
+  groupsWithModels?: ReadonlySet<string>
   setGroups: (groups: GroupOption[]) => void
   setModels: (models: ModelOption[]) => void
   updateConfig: <K extends keyof PlaygroundConfig>(
@@ -64,6 +65,7 @@ type UsePlaygroundOptionsParams = {
 export function usePlaygroundOptions({
   currentGroup,
   currentModel,
+  groupsWithModels,
   setGroups,
   setModels,
   updateConfig,
@@ -134,13 +136,18 @@ export function usePlaygroundOptions({
   useEffect(() => {
     if (!groupsData) return
 
-    setGroups(groupsData)
-    const fallback = getGroupFallback(groupsData, currentGroup)
+    const offered = groupsWithModels
+      ? groupsData.filter(
+          ({ value }) => value === 'auto' || groupsWithModels.has(value)
+        )
+      : groupsData
+    setGroups(offered)
+    const fallback = getGroupFallback(offered, currentGroup)
 
     if (fallback) {
       updateConfig('group', fallback)
     }
-  }, [groupsData, currentGroup, setGroups, updateConfig])
+  }, [groupsData, groupsWithModels, currentGroup, setGroups, updateConfig])
 
   return {
     isLoadingModels,
